@@ -18,7 +18,7 @@ outputs/
 # data/*.csv
 
 # Answers saved by people using `python main.py` / `predict` (RA 10173).
-data/new-entered-data.csv
+# data/new-entered-data.csv
 
 # OS / editor
 .DS_Store
