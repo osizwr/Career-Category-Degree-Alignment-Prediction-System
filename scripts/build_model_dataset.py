@@ -2,26 +2,18 @@
 """
 Adapt the cleaned survey export onto the schema career_system expects.
 
-    .venv/bin/python scripts/build_model_dataset.py [--only-4th-year] [--out PATH]
+    .venv/bin/python scripts/build_model_dataset.py [--in PATH] [--out PATH]
 
-Input :  data/real-data-clean.csv   (produced by scripts/clean_real_data.py)
-Output:  data/real-cohort-model.csv (consumed by `python main.py --data ...`)
+Input :  data/final-data-clean.csv  (produced by scripts/clean_real_data.py)
+Output:  data/final-model.csv       (config.DATASET_PATH: what `python main.py`
+                                     trains on by default)
+         data/final-model-rubric.csv  the per-student rubric worksheet
 
-WHAT THIS SCRIPT USED TO DO, AND WHY IT NO LONGER DOES IT
----------------------------------------------------------
-The previous version of this file carried four hand-written translation tables
-because career_system was built against a guessed instrument: a single shared
-course list, 1-5 Likert skills and an open-ended "seminar units" count. Six
-model skills had no counterpart in the real form and were left permanently
-blank; five more shared a single checkbox and were therefore perfectly
-correlated by construction; two course slots were empty for every BSCS student
-and one for every BSIT student.
-
-career_system/config.py now mirrors the approved questionnaire item for item,
-so none of that translation is needed. Course grades, skills and credential
-types carry across one-to-one. The only interpretation left is reading Q8's
-free-text credential names into subject domains, and that lives in
-config.CERT_KEYWORDS where the interactive questionnaire reads it too.
+career_system/config.py mirrors the revised questionnaire item for item, so
+course grades, skills and credential types carry across one-to-one. The only
+interpretation left is reading Item 8's free-text credential names into subject
+domains, and that lives in config.CERT_KEYWORDS where the interactive
+questionnaire reads it too.
 
 READ THIS BEFORE QUOTING ANY ACCURACY FIGURE
 --------------------------------------------
@@ -55,8 +47,8 @@ from career_system import config as cfg  # noqa: E402
 from career_system import features as feat  # noqa: E402
 from career_system import labelling  # noqa: E402
 
-DEFAULT_IN = ROOT / "data" / "real-data-clean.csv"
-DEFAULT_OUT = ROOT / "data" / "real-cohort-model.csv"
+DEFAULT_IN = ROOT / "data" / "final-data-clean.csv"
+DEFAULT_OUT = cfg.DATASET_PATH
 
 
 def main() -> int:
@@ -64,18 +56,12 @@ def main() -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--in", dest="src", default=DEFAULT_IN, type=Path)
     ap.add_argument("--out", dest="dst", default=DEFAULT_OUT, type=Path)
-    ap.add_argument("--only-4th-year", action="store_true",
-                    help="drop respondents whose flags say they are not 4th-year students")
     args = ap.parse_args()
 
+    # Every respondent already passed the form's Item 3 stop rule (enrolled as
+    # a fourth-year student), so there is no 4th-year filter to apply here.
     clean = pd.read_csv(args.src)
     print(f"Read {args.src.name}: {len(clean)} respondents")
-
-    if args.only_4th_year:
-        keep = clean["is_enrolled_4th_year"] == 1
-        dropped = clean.loc[~keep, "student_id"].tolist()
-        clean = clean[keep].reset_index(drop=True)
-        print(f"  --only-4th-year: dropped {len(dropped)} ({', '.join(dropped) or 'none'})")
 
     raw = pd.DataFrame({
         "student_id": clean["student_id"],

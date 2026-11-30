@@ -12,10 +12,15 @@ It classifies active fourth-year BSCS/BSIT students into broad **work categories
 alignment** to BSCS and BSIT, explains every prediction with **SHAP**, and maps students to
 **career tracks and Palawan employers** for pre-internship guidance.
 
-Every input it asks for comes from the approved **Student Profile and Skills
-Questionnaire**: the BSCS prospectus (17 courses) or the BSIT prospectus (24 courses),
-cumulative GWA, the Part III certification block, and the three Part IV skill checklists.
-`career_system/config.py` mirrors that instrument item for item.
+Every input it asks for comes from the **revised Student Profile and Skills
+Questionnaire** (`data/archive/CS_Revised_Questionnaire.pdf`, `data/archive/IT_Revised_Questionnaire.pdf`):
+the BSCS course list (23 courses) or the BSIT course list (25 courses) with GWA, the Part III
+certification block (Items 7–9, with type codes C/S/W/T/B/O), and the three Part IV activity
+checklists (8 technical, 7 hard, 6 soft). `career_system/config.py` mirrors that instrument
+item for item.
+
+It trains on the **final survey dataset**, `data/final-data.csv` (104 respondents: 42 BSCS,
+62 BSIT), built into `data/final-model.csv` by the two scripts in `scripts/`.
 
 ---
 
@@ -30,15 +35,29 @@ pip install -r requirements.txt
 python main.py                       # runs the entire pipeline
 ```
 
-That single command generates a cohort, profiles it, benchmarks all three classifiers,
-computes SHAP explanations, prints a full student report and exports the whole cohort.
-Everything lands in `outputs/`.
+That single command profiles the final cohort, benchmarks all three classifiers, computes
+SHAP explanations, prints a full student report, exports the whole cohort, and then offers
+to run you through the revised questionnaire. Everything lands in `outputs/`.
+
+### Rebuilding the dataset
+
+`python main.py` reads `data/final-model.csv`. If it is missing, or `data/final-data.csv`
+changes, rebuild it:
+
+```bash
+python scripts/clean_real_data.py        # final-data.csv       -> data/final-data-clean.csv
+python scripts/build_model_dataset.py    # final-data-clean.csv -> data/final-model.csv
+```
+
+The first script prints every repair and flag (for example the one grade entered as
+`0.175`, read as 1.75). The second derives `work_category` with the Chapter IV rubric and
+writes the per-student worksheet `data/final-model-rubric.csv`.
 
 ### Individual steps
 
 | Command | What it does | Thesis objective |
 |---|---|---|
-| `python main.py generate-data` | Build the synthetic cohort CSV | — |
+| `python main.py generate-data` | Build a synthetic cohort (testing only; use it with `--data`) | — |
 | `python main.py profile` | Descriptive statistics of the cohort | SOP 1 / Obj. 1 |
 | `python main.py train` | XGBoost vs Logistic Regression vs ZeroR | SOP 2 / Obj. 2 |
 | `python main.py recommend` | One student's full recommendation report | SOP 3 / Obj. 3 |
@@ -48,8 +67,8 @@ Everything lands in `outputs/`.
 | `python main.py ablation` | Does the feature engineering actually help? | — |
 | `python main.py tune` | Randomised hyperparameter search | — |
 
-Useful flags: `--data your.csv`, `--n 500`, `--seed 42`, `--feature-set core`,
-`--no-smote`, `--student-id PSU-0007`. Add `--help` to any command.
+Useful flags: `--data your.csv`, `--seed 42`, `--feature-set core`,
+`--no-smote`, `--student-id R001`. Add `--help` to any command.
 
 ### Testing your own profile
 
@@ -62,15 +81,42 @@ python main.py predict --save-answers me.json       # keep your answers
 python main.py predict --answers me.json            # replay them later
 ```
 
-It asks for your degree program first (BSCS or BSIT), then shows only that program's
-prospectus, then Part III and Part IV exactly as printed on the form. You get back the
+It follows the revised form in order: Item 4 (BSCS or BSIT), Item 6 (the separate permission
+for academic records; on "Yes" only that program's course list, then GWA, which defaults to
+the mean of the grades you entered; on "No" no grades or GWA at all, and the explanation
+says so instead of quoting the cohort average as yours), Part III
+(Item 7 Yes / No / Prefer not to answer, then one row per activity with its type code), and
+Part IV (each list with "Others", "None of the listed activities" and "Prefer not to
+answer"; leaving a group blank counts as skipping it). You get back the
 predicted work category with the model's confidence, the illustrative job roles inside it,
 your BSCS/BSIT alignment, your Holland code, the SHAP explanation of what drove the
 prediction written out in sentences, your skill gaps and the matching Palawan employers — plus the Chapter IV
 labelling rubric scored on the same answers, so you can see where the model and the rubric
 agree.
 
-Nothing you type is added to the training data.
+### Your answers can become training data
+
+When the report is shown, the questionnaire asks whether you agree to research use of your
+responses (the form's Item 2). Only on **Yes** is the answer appended to
+`data/new-entered-data.csv`, as one row with:
+
+* every model column, in the same schema as `data/final-model.csv`;
+* `student_id` U001, U002, … (never clashing with the survey's R001–R104);
+* `work_category` from the **same Chapter IV rubric** that labels the survey data. It is
+  never the model's own prediction, which would teach the model its own guesses;
+* audit columns: `entered_at`, `authorized_academic_records`, `certification_names`, the
+  "Others" text, and `model_prediction` / `model_confidence` at the time.
+
+Every later training run on the default dataset (`python main.py`, `train`, `explain`,
+`recommend`, `batch`, `ablation`, `tune`) uses `final-model.csv` **plus** these entries, and
+says how many it added. A run with `--data some-other.csv` uses that file alone, and the
+SOP 1 profile describes the survey respondents only. A new entry affects predictions only
+after the next training run, since `predict` uses the model saved by the last one.
+
+Answer **No** when you are only trying the system out or answering for someone else, so the
+training data stays genuine. Replaying answers with `--answers` never saves them again. To
+remove an entry, delete its row from the CSV. The file is git-ignored because it holds
+personal data (RA 10173).
 
 ---
 
@@ -89,21 +135,31 @@ outputs/
                 shap_global_explanation.txt
 ```
 
-A sample run on 400 synthetic students:
+Results on the final dataset (`python main.py`, seed 42), hold-out set of 31 students:
 
 | Model | Accuracy | Precision (macro) | Recall (macro) | F1 (macro) | Gain over ZeroR |
 |---|---|---|---|---|---|
-| ZeroR | 0.5417 | 0.1354 | 0.2500 | 0.1757 | — |
-| Logistic Regression | 0.6583 | 0.5105 | 0.5541 | 0.5230 | +11.67 pp |
-| **XGBoost** | **0.7500** | **0.6528** | **0.6387** | **0.6446** | **+20.83 pp** |
+| ZeroR | 0.3548 | 0.1183 | 0.3333 | 0.1746 | — |
+| **Logistic Regression** | **0.9032** | **0.9117** | **0.9024** | **0.9019** | **+54.84 pp** |
+| XGBoost | 0.7419 | 0.7778 | 0.7374 | 0.7379 | +38.71 pp |
 
-Reproduce exactly with `python main.py` (seed 42, 400 students).
+Read these with three caveats:
 
-On the **100 real respondents** collected so far the ranking flips: Logistic Regression
-reaches 0.80 hold-out accuracy against XGBoost's 0.63, and McNemar cannot separate them
-(p = 0.06, only 5 discordant cases in a 30-student test set). With n = 100 those numbers are
-too unstable to support a claim either way. Report the interval, not the winner, until the
-full AY 2026–2027 cohort is in.
+* **The labels are computed, not observed.** `work_category` comes from the Chapter IV
+  rubric applied to the same grades, certificates and skills the models read, so accuracy
+  measures how well each model recovers that formula. A linear model recovering a weighted
+  average is exactly what you would expect.
+* **The rubric produces only one Managerial student (R016).** A category that small cannot
+  be split or cross-validated, so it is left out of training and evaluation (the CLI says so
+  every run) and the model predicts Technical, Clerical or Supervisory only. Training uses
+  the other 103 students. See `config.MIN_CLASS_MEMBERS`.
+* **McNemar cannot separate the two models** (p = 0.06, 5 discordant cases in 31), so do not
+  claim a winner from this table.
+
+Many grades in the source spreadsheet are simulated, according to the spreadsheet's own
+notes: whole BSCS course columns that were not collected, and re-filled BSIT cells. The
+highlighted cells are listed per student in the `highlighted_cells` column of
+`data/final-data.csv`. Say so in Chapter III.
 
 ---
 
@@ -173,9 +229,9 @@ The signed table is still there for the appendix: `shap_explanation` in the JSON
 
 This is the question to prepare hardest for, because the honest answer has two parts.
 
-**On the synthetic cohort they are manufactured.** Until data collection finishes,
-`data_generator.py` produces students whose labels come from a documented random-utility
-model:
+**On the final dataset they come from the Chapter IV rubric** (below). **On the synthetic
+test cohort** (`python main.py generate-data`, only used when passed with `--data`) they
+are manufactured by a documented random-utility model:
 
 ```
 U(category) = intercept + strength · Σ wᵢ · z(signalᵢ) + Gumbel noise
@@ -186,11 +242,14 @@ The noise is tuned so the ceiling sits near 85%, and Supervisory/Managerial deli
 overlap — which is why they are the confusable pair in the confusion matrix, just like real
 data would be.
 
-**On the real cohort they come from the Chapter IV rubric**, implemented in
-`career_system/labelling.py`: core course performance 30%, GWA 20%, certifications 25%,
-self-reported skills 25%, highest composite wins. `scripts/build_model_dataset.py` applies
-it and writes a per-student worksheet (`data/real-cohort-model-rubric.csv`) showing every
-component, so you can answer "why was this student labelled Supervisory?" with arithmetic.
+**The Chapter IV rubric** is implemented in `career_system/labelling.py`: core course
+performance 30%, GWA 20%, certifications 25%, self-reported skills 25%, highest composite
+wins. `scripts/build_model_dataset.py` applies it and writes a per-student worksheet
+(`data/final-model-rubric.csv`) showing every component, so you can answer "why was this
+student labelled Supervisory?" with arithmetic. On the final dataset it gives Technical 37,
+Clerical 35, Supervisory 31 and Managerial 1: Managerial has almost no evidence to win on,
+because only 12 of 104 respondents hold any credential and no course on the revised form
+measures leadership.
 
 **Either way, reported accuracy is optimistic, and for the same reason.** The rubric scores a
 student on exactly the variables the classifier uses as predictors, so the label is a
@@ -215,19 +274,20 @@ always answering the genuine majority class.
 
 ### 3. "Is XGBoost actually better than Logistic Regression?"
 
-Run `python main.py train` and read the McNemar section. On 400 synthetic students XGBoost
-leads by ~4–5 pp but the exact McNemar test returns **p ≈ 0.31 — not significant**. The system
-prints this and tells you to report it honestly.
+Run `python main.py train` and read the McNemar section. On the final dataset Logistic
+Regression leads XGBoost by 16 pp on the hold-out set, but the exact McNemar test returns
+**p = 0.0625, not significant**: only 5 of the 31 test students were classified differently
+by the two models. The system prints this and tells you to report it honestly.
 
-This is a feature, not a failure. A thesis that says *"boosting led by 5 points but with
-n=120 in the test set the difference was not statistically significant"* is far stronger than
-one that overclaims. If your real cohort is small, expect the same result and plan for it.
+This is a feature, not a failure. A thesis that says *"logistic regression led by 16 points
+but with n = 31 in the test set the difference was not statistically significant"* is far
+stronger than one that overclaims.
 
 ---
 
-## Plugging in your real data
+## The dataset schema
 
-Export from Google Forms + the Registrar into a CSV with these columns:
+`data/final-model.csv` (and any CSV passed with `--data`) has these columns:
 
 | Column | Type | Notes |
 |---|---|---|
@@ -236,27 +296,28 @@ Export from Google Forms + the Registrar into a CSV with these columns:
 | `gwa` | 1.00–5.00 | **1.00 is highest** |
 | `grade_bscs_<course>` | 1.00–5.00 | one per `config.BSCS_COURSES`; blank for BSIT students |
 | `grade_bsit_<course>` | 1.00–5.00 | one per `config.BSIT_COURSES`; blank for BSCS students |
-| `has_certification` | 0 or 1 | Q7 |
-| `cert_type_<type>` | 0 or 1 | one per `config.CERTIFICATION_TYPES` (Q9) |
-| `cert_<domain>` | 0 or 1 | one per `config.CERTIFICATION_DOMAINS`, read from Q8's free text |
-| `tech_*`, `hard_*`, `soft_*` | 0 or 1 | **checkboxes, not ratings** — Part IV asks what you have used |
+| `has_certification` | 0 or 1, blank | Item 7; blank = prefer not to answer |
+| `cert_type_<type>` | 0 or 1 | one per `config.CERTIFICATION_TYPES` (Item 9 codes C/S/W/T/B/O) |
+| `cert_<domain>` | 0 or 1 | one per `config.CERTIFICATION_DOMAINS`, read from Item 8's free text |
+| `tech_*`, `hard_*`, `soft_*` | 0 or 1, blank | **checkboxes, not ratings**: Part IV asks what you have performed; blank = group skipped |
 | `work_category` | Technical / Clerical / Supervisory / Managerial | the label |
 
-Two scripts do this for you:
+`tech_security_practices` is on the revised form but was not offered when
+`data/final-data.csv` was collected, so it is blank for every respondent there. It only
+carries information for people answering `python main.py predict`.
 
-```bash
-python scripts/clean_real_data.py        # Google Forms export -> data/real-data-clean.csv
-python scripts/build_model_dataset.py    # clean CSV          -> data/real-cohort-model.csv
-python main.py --data data/real-cohort-model.csv
-```
+The two scripts under "Rebuilding the dataset" above produce this file from
+`data/final-data.csv`.
 
 **The two prospectuses are different, and that is handled.** A BSCS student has blanks in
 every `grade_bsit_*` column and vice versa, so the per-course grades are never fed to the
 model directly — a tree would just learn to read the degree program off the pattern of
-blanks. Instead every course is tagged with one of ten shared **academic domains**
+blanks. Instead every course is tagged with one of nine shared **academic domains**
 (`config.ACADEMIC_DOMAINS`) and the model sees `acad_<domain>`: the student's mean grade
-points in that domain. Both prospectuses cover all ten, and `config.py` refuses to import if
-one of them stops doing so.
+points in that domain. Both course lists cover all nine, and `config.py` refuses to import if
+one of them stops doing so. That rule is why there is no longer a "professional practice"
+domain: the revised BSCS form dropped Social Issues and Professional Practice, so BSIT's
+Social and Professional Issues is now reported but, like the CS/IT electives, feeds no domain.
 
 `features.validate_raw_frame` checks every column, range and category up front, so a bad
 export fails immediately with a specific message instead of producing quiet nonsense.
@@ -283,11 +344,9 @@ Everything you need to change is in that one file:
 
 ### About cohort size
 
-The default is 400 students so 5-fold CV on a 70% split still leaves usable folds for the
-minority Managerial class. **Your real fourth-year BSCS+BSIT population will be smaller.**
-With ~150 students and 68 features you are in overfitting territory — run
-`python main.py ablation` and consider `--feature-set core`, and report the smaller
-test set honestly when discussing significance.
+The final dataset has 104 students and the full feature set has 74 features, which is
+overfitting territory. Run `python main.py ablation`, consider `--feature-set core`, and
+report the small test set (31 students) honestly when discussing significance.
 
 ---
 
@@ -301,7 +360,7 @@ psu-career-alignment/
 │   ├── config.py               ← all domain knowledge you edit
 │   ├── features.py             raw → engineered (domains, RIASEC, EVT, signals)
 │   ├── labelling.py            the Chapter IV scoring rubric (30/20/25/25)
-│   ├── data_generator.py       synthetic cohort
+│   ├── data_generator.py       synthetic cohort (testing only)
 │   ├── models.py               ZeroR, LogReg, XGBoost + leak-free pipelines
 │   ├── benchmark.py            split, CV, metrics, McNemar, figures
 │   ├── explain.py              SHAP global + per-student, and the sentences for both
@@ -321,10 +380,10 @@ composites of domain grades, certifications and ticked skills) are computed once
 reused by four different consumers:
 
 ```
-BSCS prospectus (17)   BSIT prospectus (24)
+ BSCS courses (23)      BSIT courses (25)
           └──────────┬──────────┘
                      ▼
-     10 shared academic domains (0–100 points)
+      9 shared academic domains (0–100 points)
                      │
       + certifications + ticked skills
                      │
@@ -363,6 +422,7 @@ clearance from the PSU ethics committee.
 | `pip install` compiles from source forever | You are on Python 3.13+. Use 3.11 or 3.12. |
 | `[!] xgboost is not installed` | The system falls back to `HistGradientBoostingClassifier`. `pip install xgboost` to match the thesis. |
 | `[!] shap is not installed` | Falls back to permutation importance. `pip install shap`. |
-| `Dataset is missing N required column(s)` | Compare your CSV against `data/psu_computing_students.csv`. |
+| `Dataset is missing N required column(s)` | Compare your CSV against `data/final-model.csv`. Files built with the earlier form (`data/archive/real-cohort-model.csv`) no longer fit the schema. |
+| `does not answer N item(s) of the revised questionnaire` | That answers file was saved with the earlier form. Answer again with `python main.py predict --save-answers ...`. |
 | `has values outside the 1.00-5.00 grading scale` | Your export is in percentages — convert first. |
 | SMOTE errors on a small real cohort | `AdaptiveSMOTE` already shrinks `k_neighbors` automatically and skips resampling if a class is too small to interpolate. |

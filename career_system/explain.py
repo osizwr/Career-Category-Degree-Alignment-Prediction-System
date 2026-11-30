@@ -388,7 +388,10 @@ def explain_student(pipeline, X_row: pd.DataFrame, class_names: list,
         "feature": X_row.columns,
         "pretty_name": [cfg.pretty_feature_name(c) for c in X_row.columns],
         "shap_value": shap_row,
-        "raw_value": transformed.iloc[0].values,
+        # What the STUDENT reported, blanks included -- not the imputed value
+        # the model saw. Otherwise a student who declined Item 6 would be told
+        # they averaged the cohort median, a grade they never gave.
+        "raw_value": X_row.iloc[0].astype(float).values,
     }).sort_values("shap_value", ascending=False, key=abs).reset_index(drop=True)
     contributions = contributions.reindex(
         contributions["shap_value"].abs().sort_values(ascending=False).index
@@ -560,7 +563,9 @@ def describe_value_human(feature: str, value) -> str:
         return "no answer provided (cohort average applied)"
 
     if feature in cfg.SKILL_BY_COLUMN:
-        return "practical hands-on experience verified" if value >= 0.5 else "not reported as an active skill"
+        # The form records experience, not proven proficiency.
+        return ("reported as performed during the degree program" if value >= 0.5
+                else "not reported as performed")
     if feature in cfg.COURSE_BY_COLUMN:
         return f"course grade of {value:.2f}"
     if feature.startswith("acad_"):

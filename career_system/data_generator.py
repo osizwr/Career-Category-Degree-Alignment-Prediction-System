@@ -37,8 +37,10 @@ Note that this is a DIFFERENT labelling rule from the one in
 is deterministic; this one adds noise on purpose, so the synthetic benchmark
 does not report a meaningless 100%.
 
-Replace this whole module's output with the real Google Forms export once
-collection is done; nothing downstream needs to change.
+Collection is done: the system now trains on data/final-model.csv (built from
+data/final-data.csv). This module remains for testing the pipeline at a larger
+N; its output goes to config.SYNTHETIC_DATASET_PATH and is used only when passed
+with --data.
 """
 
 from __future__ import annotations
@@ -128,7 +130,6 @@ _DOMAIN_TRAIT_LOADING = {
     "web_design":             (0.70, 0.15, 0.10),
     "systems_engineering":    (0.60, 0.30, 0.30),
     "infrastructure_support": (0.80, 0.05, 0.15),
-    "professional_practice":  (0.05, 0.95, 0.25),
 }
 
 # Programme-specific curricular emphasis (CMO No. 25 s.2015 + the two PSU
@@ -142,22 +143,30 @@ _PROGRAM_DOMAIN_BONUS = {
 
 # Which latent trait drives each self-reported checkbox, and how strongly,
 # together with the share of the cohort expected to tick it.
+# Base rates follow the final survey data (data/final-data.csv) where it has
+# them; security practices was not offered there, so its rate is a guess.
 _SKILL_TRAIT_LOADING = {
-    "tech_programming":          ((1.00, 0.00, 0.00), 0.72),
-    "tech_web_mobile_dev":       ((0.80, 0.10, 0.00), 0.55),
-    "tech_database_sql":         ((0.65, 0.00, 0.45), 0.60),
-    "tech_networking":           ((0.90, 0.00, 0.10), 0.38),
-    "tech_it_support":           ((0.70, 0.20, 0.15), 0.52),
-    "hard_data_analysis":        ((0.80, 0.00, 0.40), 0.45),
-    "hard_graphic_ui_design":    ((0.35, 0.35, 0.30), 0.48),
-    "hard_office_productivity":  ((0.10, 0.20, 0.90), 0.58),
-    "hard_project_management":   ((0.15, 0.90, 0.35), 0.30),
-    "hard_research_writing":     ((0.25, 0.30, 0.85), 0.50),
-    "soft_communication":        ((0.00, 1.00, 0.15), 0.62),
-    "soft_teamwork":             ((0.05, 0.90, 0.10), 0.70),
-    "soft_leadership":           ((0.00, 1.00, 0.05), 0.42),
-    "soft_problem_solving":      ((0.70, 0.20, 0.20), 0.66),
-    "soft_adaptability":         ((0.10, 0.65, 0.15), 0.60),
+    "tech_programming":           ((1.00, 0.00, 0.00), 0.78),
+    "tech_web_dev":               ((0.80, 0.10, 0.00), 0.49),
+    "tech_mobile_dev":            ((0.85, 0.05, 0.00), 0.49),
+    "tech_database_design":       ((0.65, 0.00, 0.45), 0.57),
+    "tech_sql":                   ((0.70, 0.00, 0.40), 0.56),
+    "tech_networking":            ((0.90, 0.00, 0.10), 0.38),
+    "tech_it_support":            ((0.70, 0.20, 0.15), 0.35),
+    "tech_security_practices":    ((0.85, 0.00, 0.30), 0.30),
+    "hard_data_analysis":         ((0.80, 0.00, 0.40), 0.62),
+    "hard_graphic_design":        ((0.30, 0.35, 0.30), 0.77),
+    "hard_ui_design":             ((0.50, 0.25, 0.25), 0.78),
+    "hard_spreadsheets":          ((0.20, 0.10, 0.90), 0.53),
+    "hard_documents":             ((0.05, 0.30, 0.85), 0.53),
+    "hard_project_management":    ((0.15, 0.90, 0.35), 0.27),
+    "hard_research_writing":      ((0.25, 0.30, 0.85), 0.22),
+    "soft_presenting":            ((0.00, 1.00, 0.10), 0.79),
+    "soft_written_communication": ((0.00, 0.80, 0.40), 0.79),
+    "soft_teamwork":              ((0.05, 0.90, 0.10), 0.75),
+    "soft_leadership":            ((0.00, 1.00, 0.05), 0.33),
+    "soft_problem_solving":       ((0.70, 0.20, 0.20), 0.45),
+    "soft_adaptability":          ((0.10, 0.65, 0.15), 0.64),
 }
 
 # Which trait mix makes each certification SUBJECT domain likely, among the
@@ -190,6 +199,7 @@ _CERT_TYPE_RATE = {
     "workshop": 0.45,
     "training_program": 0.28,
     "webinar": 0.50,
+    "other": 0.05,
 }
 
 
@@ -429,7 +439,7 @@ def generate_dataset(
 def save_dataset(df: pd.DataFrame, path=None):
     from pathlib import Path
 
-    path = Path(path) if path else cfg.DATASET_PATH
+    path = Path(path) if path else cfg.SYNTHETIC_DATASET_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False)
     return path

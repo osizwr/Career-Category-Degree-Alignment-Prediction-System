@@ -1,12 +1,13 @@
 """
 Command line interface.
 
-    python main.py generate-data      build the synthetic cohort CSV
+    python main.py generate-data      build a synthetic cohort CSV (testing only)
     python main.py profile            descriptive statistics (SOP 1)
     python main.py train              XGBoost vs LogReg vs ZeroR (SOP 2)
     python main.py explain            SHAP global feature importance (SOP 4)
     python main.py recommend          one student's full report (SOP 3)
-    python main.py predict            answer the questionnaire yourself
+    python main.py ui                 the questionnaire window (opens after run-all)
+    python main.py predict            the same questionnaire in the terminal
     python main.py batch              cohort-wide recommendation export
     python main.py ablation           does the feature engineering actually help?
     python main.py tune               randomised hyperparameter search
@@ -50,18 +51,80 @@ def step(message: str) -> None:
     print(f"\n>> {message}")
 
 
-def load_dataset(path=None, required: bool = True) -> pd.DataFrame:
+_ANNOUNCED_DROPS: set = set()
+
+
+def load_new_entries() -> pd.DataFrame | None:
+    """The questionnaire answers saved with consent, in the model schema."""
+    path = cfg.NEW_ENTRIES_PATH
+    if not path.exists():
+        return None
+    entries = pd.read_csv(path)
+    if entries.empty:
+        return None
+    try:
+        feat.validate_raw_frame(entries, require_target=True)
+    except ValueError as exc:
+        raise ValueError(f"{shown_path(path)} does not fit the dataset schema: {exc}") from None
+    return entries[list(feat.RAW_COLUMNS)]
+
+
+def load_dataset(path=None, required: bool = True, for_modelling: bool = True) -> pd.DataFrame:
+    """Read and validate the cohort.
+
+    for_modelling=True (training, SHAP, recommendations):
+      * with the default dataset, appends the questionnaire answers saved in
+        config.NEW_ENTRIES_PATH, so the model learns from them too. An explicit
+        --data file is used on its own.
+      * leaves out any work category with fewer than config.MIN_CLASS_MEMBERS
+        students, because it cannot be split, cross-validated or learned.
+    The descriptive profile passes False: it describes the survey respondents
+    only, and keeps every one of them.
+    """
     path = Path(path) if path else cfg.DATASET_PATH
     if not path.exists():
         if not required:
             return None
-        print(f"\n[!] No dataset at {path}")
-        print("    Run `python main.py generate-data` first, or pass --data /path/to/your.csv")
+        print(f"\n[!] No dataset at {shown_path(path)}")
+        if path == cfg.DATASET_PATH:
+            print("    Build it from the final survey data:")
+            print("        python scripts/clean_real_data.py")
+            print("        python scripts/build_model_dataset.py")
+        print("    Or pass --data /path/to/your.csv (`python main.py generate-data` "
+              "writes a synthetic one).")
         sys.exit(1)
 
     df = pd.read_csv(path)
     feat.validate_raw_frame(df, require_target=True)
-    return df
+    if not for_modelling:
+        return df
+
+    is_default = path.resolve() == cfg.DATASET_PATH.resolve()
+    entries = load_new_entries() if is_default else None
+    if entries is not None:
+        clash = set(entries["student_id"].astype(str)) & set(df["student_id"].astype(str))
+        if clash:
+            raise ValueError(f"{shown_path(cfg.NEW_ENTRIES_PATH)} reuses student id(s) "
+                             f"{sorted(clash)} from {shown_path(path)}.")
+        note = (str(cfg.NEW_ENTRIES_PATH), len(entries))
+        if note not in _ANNOUNCED_DROPS:
+            _ANNOUNCED_DROPS.add(note)
+            print(f"\n  Training data: {len(df)} survey students from {shown_path(path)}"
+                  f" + {len(entries)} saved questionnaire entr"
+                  f"{'y' if len(entries) == 1 else 'ies'} from {shown_path(cfg.NEW_ENTRIES_PATH)}.")
+        df = pd.concat([df[list(feat.RAW_COLUMNS)], entries], ignore_index=True)
+
+    kept, dropped = feat.modelling_frame(df)
+    key = (str(path), len(df), tuple(sorted(dropped)))
+    if dropped and key not in _ANNOUNCED_DROPS:
+        _ANNOUNCED_DROPS.add(key)
+        print(f"\n  [!] Left out of training, evaluation and the fitted model "
+              f"(fewer than {cfg.MIN_CLASS_MEMBERS} students in the category):")
+        for category, ids in dropped.items():
+            print(f"        {category}: {len(ids)} student(s) - {', '.join(ids)}")
+        print("      The model can only predict the categories that remain: "
+              + ", ".join(c for c in cfg.WORK_CATEGORIES if c in set(kept[cfg.TARGET_COLUMN])) + ".")
+    return kept
 
 
 def shown_path(path) -> str:
@@ -84,13 +147,13 @@ def report_written(paths: dict) -> None:
 # Commands
 # --------------------------------------------------------------------------- #
 def cmd_generate_data(args) -> pd.DataFrame:
-    banner("STEP 1 - GENERATE SYNTHETIC COHORT")
-    print(textwrap.dedent("""
-        The real dataset is collected from active fourth-year BSCS/BSIT students
-        in the first semester of AY 2026-2027. Until then this generator produces
-        a cohort with the same schema so the whole pipeline can be built, tested
-        and demonstrated. See career_system/data_generator.py for exactly how the
-        work-category labels are produced -- you will be asked about this.
+    banner("GENERATE SYNTHETIC COHORT")
+    print(textwrap.dedent(f"""
+        The system trains on the final survey data ({shown_path(cfg.DATASET_PATH)}).
+        This generator builds a SYNTHETIC cohort with the same schema, for testing
+        the pipeline at a larger N. It is written to
+        {shown_path(cfg.SYNTHETIC_DATASET_PATH)}; use it with --data. See
+        career_system/data_generator.py for how its labels are produced.
     """).strip())
 
     df = dg.generate_dataset(
@@ -109,7 +172,7 @@ def cmd_generate_data(args) -> pd.DataFrame:
 
 def cmd_profile(args) -> None:
     banner("STEP 2 - DESCRIPTIVE PROFILE OF THE COHORT  (SOP 1)")
-    df = load_dataset(args.data)
+    df = load_dataset(args.data, for_modelling=False)
     written = profiling.run_profiling(df, verbose=True)
     report_written(written)
 
@@ -297,6 +360,18 @@ def cmd_predict(args, recommender=None) -> None:
 
     ui.print_next_steps(report)
 
+    # Only a questionnaire answered just now is offered for saving; replaying
+    # an --answers file would add the same person twice.
+    if args.answers:
+        print("\n  (Replayed answers are not saved again to the training data.)")
+    elif ui.ask_save_consent():
+        student_id = ui.save_entry(record, report)
+        print(f"\n  Saved as {student_id} in {shown_path(cfg.NEW_ENTRIES_PATH)}.")
+        print("  It is used from the next training run: `python main.py` or "
+              "`python main.py train`.")
+    else:
+        print("\n  Not saved. Your answers were used for this prediction only.")
+
     if args.save_report:
         written = rec.save_report(report, explanation_style=style)
         report_written(written)
@@ -414,14 +489,10 @@ def cmd_run_all(args) -> None:
     print("  CS and IT Students Using Ensemble and Baseline Classifiers")
     print("  Palawan State University - College of Sciences")
 
-    existing = load_dataset(args.data, required=False)
-    if existing is None or args.regenerate:
-        cmd_generate_data(args)
-    else:
-        source = Path(args.data) if args.data else cfg.DATASET_PATH
-        print(f"\n  Using the existing dataset at {shown_path(source)} "
-              f"({len(existing)} students).")
-        print("  Pass --regenerate to build a fresh one.")
+    existing = load_dataset(args.data, for_modelling=False)
+    source = Path(args.data) if args.data else cfg.DATASET_PATH
+    programs = ", ".join(f"{k} {v}" for k, v in existing["program"].value_counts().items())
+    print(f"\n  Dataset: {shown_path(source)} ({len(existing)} students: {programs}).")
 
     cmd_profile(args)
     cmd_train(args)
@@ -439,15 +510,53 @@ def cmd_run_all(args) -> None:
     print("  engineering actually helps, and `python main.py tune` before you")
     print("  finalise the model on real data.")
 
-    # The model is trained; now let whoever is watching put their own profile
-    # through it. This is the demonstration a panelist asks for.
-    if not args.no_interactive and ui.offer(
+    # The model is trained; now open the window so whoever is watching can put
+    # their own profile through it. This is the demonstration a panelist asks
+    # for. Without a usable display it falls back to the terminal questionnaire.
+    if args.no_interactive:
+        return
+    if open_window(args):
+        return
+    if ui.offer(
         "The model is trained. Answer the questionnaire yourself and see "
         "which work\n  category it places you in?"
     ):
         cmd_predict(args)
-    elif not args.no_interactive:
-        print("\n  To try it yourself later: python main.py predict")
+    else:
+        print("\n  To try it yourself later: python main.py ui   (or: python main.py predict)")
+
+
+def open_window(args) -> bool:
+    """Open the desktop window. Returns False when no window can be shown."""
+    try:
+        import tkinter
+
+        from . import gui
+    except ImportError as exc:
+        print(f"\n  [!] The window cannot open: {exc}.")
+        print("      Tkinter is missing from this Python. On macOS with Homebrew:")
+        print("          brew install python-tk@3.12")
+        return False
+
+    try:
+        probe = tkinter.Tk()
+        probe.destroy()
+    except tkinter.TclError as exc:
+        print(f"\n  [!] The window cannot open here ({exc}).")
+        return False
+
+    step("Opening the questionnaire window (close it to finish)")
+    recommender = _load_recommender(args)
+    gui.launch(recommender, top_n=getattr(args, "top_n", 3))
+    print("\n  Window closed.")
+    return True
+
+
+def cmd_ui(args) -> None:
+    banner("QUESTIONNAIRE WINDOW - WORK CATEGORY, JOB CATEGORY, SHAP, SUGGESTED SECTOR")
+    if not open_window(args):
+        print("  Use the terminal questionnaire instead: python main.py predict")
+        sys.exit(1)
 
 
 # --------------------------------------------------------------------------- #
@@ -461,10 +570,9 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=textwrap.dedent("""
             examples
               python main.py                              run the whole pipeline
-              python main.py generate-data --n 500
               python main.py train --feature-set core
               python main.py train --no-smote             show what SMOTE is worth
-              python main.py recommend --student-id PSU-0007
+              python main.py recommend --student-id R001
               python main.py predict                      answer the form yourself
               python main.py ablation
         """),
@@ -472,16 +580,19 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     def common(p):
-        p.add_argument("--data", help="path to a dataset CSV (default: data/psu_computing_students.csv)")
+        p.add_argument("--data", help=f"path to a dataset CSV (default: "
+                                      f"{shown_path(cfg.DATASET_PATH)})")
         p.add_argument("--seed", type=int, default=cfg.RANDOM_STATE, help="random seed (default: 42)")
         p.add_argument("--tag", default="", help="suffix for saved artefacts, e.g. --tag v2")
         return p
 
-    p = common(sub.add_parser("generate-data", help="build the synthetic cohort CSV"))
+    p = common(sub.add_parser("generate-data",
+                              help="build a synthetic cohort for testing (not used by default)"))
     p.add_argument("--n", type=int, default=400, help="number of students (default: 400)")
     p.add_argument("--missing-rate", type=float, default=0.015,
                    help="fraction of self-reported cells left blank (default: 0.015)")
-    p.add_argument("--out", help="output CSV path")
+    p.add_argument("--out", help=f"output CSV path (default: "
+                                 f"{shown_path(cfg.SYNTHETIC_DATASET_PATH)})")
     p.set_defaults(func=cmd_generate_data)
 
     p = common(sub.add_parser("profile", help="descriptive statistics of the cohort (SOP 1)"))
@@ -502,7 +613,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_explain)
 
     p = common(sub.add_parser("recommend", help="full report for one student (SOP 3)"))
-    p.add_argument("--student-id", help="e.g. PSU-0007; omit to pick at random")
+    p.add_argument("--student-id", help="e.g. R001; omit to pick at random")
     p.add_argument("--count", type=int, default=1, help="how many random students (default: 1)")
     p.add_argument("--top-n", type=int, default=3, help="career tracks to show (default: 3)")
     p.add_argument("--explanation-style", choices=["human", "technical"], default="human",
@@ -521,6 +632,11 @@ def build_parser() -> argparse.ArgumentParser:
                    help="style of explanation narrative: 'human' (advisor-friendly, default) or 'technical' (log-odds)")
     p.set_defaults(func=cmd_predict)
 
+    p = common(sub.add_parser(
+        "ui", help="open the questionnaire window (work category, job category, SHAP, sector)"))
+    p.add_argument("--top-n", type=int, default=3, help="job roles to show (default: 3)")
+    p.set_defaults(func=cmd_ui)
+
     p = common(sub.add_parser("batch", help="recommendation export for the whole cohort"))
     p.add_argument("--top-n", type=int, default=3)
     p.set_defaults(func=cmd_batch)
@@ -535,9 +651,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_tune)
 
     p = common(sub.add_parser("run-all", help="run every step in order (default)"))
-    p.add_argument("--n", type=int, default=400)
-    p.add_argument("--missing-rate", type=float, default=0.015)
-    p.add_argument("--out", default=None)
     p.add_argument("--feature-set", choices=sorted(feat.FEATURE_SETS), default="full")
     p.add_argument("--test-size", type=float, default=cfg.TEST_SIZE)
     p.add_argument("--cv-folds", type=int, default=cfg.CV_FOLDS)
@@ -550,8 +663,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--save-answers", default=None)
     p.add_argument("--save-report", action="store_true")
     p.add_argument("--no-interactive", action="store_true",
-                   help="skip the 'test your own profile' prompt at the end")
-    p.add_argument("--regenerate", action="store_true", help="rebuild the dataset even if one exists")
+                   help="do not open the questionnaire window at the end")
     p.set_defaults(func=cmd_run_all)
 
     return parser

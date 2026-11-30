@@ -212,7 +212,9 @@ class StudentReport:
                 [
                     {"feature": r["pretty_name"],
                      "contribution": round(float(r["shap_value"]), 4),
-                     "value": round(float(r["raw_value"]), 3)}
+                     # None (JSON null) where the student left it blank.
+                     "value": (None if pd.isna(r["raw_value"])
+                               else round(float(r["raw_value"]), 3))}
                     for _, r in self.explanation.contributions.head(8).iterrows()
                 ] if self.explanation is not None else []
             ),
@@ -296,10 +298,8 @@ class CareerRecommender:
         data here is intentional: once the methodology is validated there is no
         reason to throw away 30% of the cohort when serving students.
         """
-        from sklearn.preprocessing import LabelEncoder
-
         X, y_raw, feature_names = feat.make_xy(df, feature_set=feature_set)
-        encoder = LabelEncoder().fit(cfg.WORK_CATEGORIES)
+        encoder = feat.fit_label_encoder(y_raw)
         y = encoder.transform(y_raw)
 
         models = mdl.build_models(len(encoder.classes_), random_state=random_state)

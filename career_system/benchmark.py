@@ -147,7 +147,7 @@ def run_benchmark(
 
     # XGBoost needs integer targets; encoding once keeps all three models
     # working on identical inputs so the comparison stays fair.
-    encoder = LabelEncoder().fit(cfg.WORK_CATEGORIES)
+    encoder = feat.fit_label_encoder(y_raw)
     y = encoder.transform(y_raw)
 
     X_train, X_test, y_train, y_test = train_test_split(
@@ -546,7 +546,7 @@ def tune_boosting(
     from sklearn.model_selection import RandomizedSearchCV
 
     X, y_raw, _ = feat.make_xy(df, feature_set=feature_set)
-    encoder = LabelEncoder().fit(cfg.WORK_CATEGORIES)
+    encoder = feat.fit_label_encoder(y_raw)
     y = encoder.transform(y_raw)
 
     X_train, _, y_train, _ = train_test_split(

@@ -23,16 +23,27 @@ Category Recommendation System for Computer Science and Information Technology
 Graduating Students using Ensemble and Baseline Classifiers", College of
 Sciences, Palawan State University.
 
-WHAT CHANGED WHEN THE QUESTIONNAIRE ARRIVED
--------------------------------------------
-The earlier version of this file guessed at the instrument: a single CMO-style
-core-course list shared by both programs, 1-5 Likert skill ratings, and an
-open-ended "seminar units" count. The approved questionnaire does none of those
-things. It asks each program for its own prospectus, it asks for skills as
-CHECKBOXES (you either ticked it or you did not), and it asks for certifications
-as a yes/no plus a free-text name and a type. This file now mirrors the
-instrument item for item; nothing is asked of a student that the form does not
-collect, and nothing the form collects is thrown away.
+WHICH QUESTIONNAIRE THIS FILE MIRRORS
+------------------------------------
+The REVISED Student Profile and Skills Questionnaire
+(data/archive/CS_Revised_Questionnaire.pdf and data/archive/IT_Revised_Questionnaire.pdf):
+
+  * Q6   BSCS lists 23 courses, BSIT lists 25, each with its own GWA row
+  * Q7   Yes / No / Prefer not to answer
+  * Q8-9 one row per activity: a general title plus a type code
+         (C, S, W, T, B, O)
+  * Q10  8 technical activities, Q11 7 hard-skill activities,
+         Q12 6 soft-skill activities, each with "Others", "None of the
+         listed activities" and "Prefer not to answer"
+
+Skills are CHECKBOXES (you either performed the activity or you did not), never
+ratings. Nothing is asked of a student that the form does not collect, and
+nothing the form collects is thrown away.
+
+The earlier instrument (17 BSCS courses, 24 BSIT courses, 5 options per skill
+question) is what data/archive/real-data.xlsx was collected with. Its derived files do
+not fit this schema; the dataset the system trains on is data/final-data.csv,
+built into data/final-model.csv by the two scripts in scripts/.
 """
 
 from __future__ import annotations
@@ -54,7 +65,22 @@ TABLE_DIR = OUTPUT_DIR / "tables"
 MODEL_DIR = OUTPUT_DIR / "models"
 REPORT_DIR = OUTPUT_DIR / "reports"
 
-DATASET_PATH = DATA_DIR / "psu_computing_students.csv"
+# The cohort every command trains on by default: the final survey dataset
+# (data/final-data.csv) run through scripts/clean_real_data.py and
+# scripts/build_model_dataset.py.
+DATASET_PATH = DATA_DIR / "final-model.csv"
+
+# Answers from people who complete the questionnaire (`python main.py` or
+# `python main.py predict`) and agree to research use. Appended one row per
+# person, labelled with the same Chapter IV rubric as DATASET_PATH, and added
+# to DATASET_PATH for training whenever the default dataset is used. IDs are
+# U001, U002, ... so they never collide with the survey's R001-R104.
+NEW_ENTRIES_PATH = DATA_DIR / "new-entered-data.csv"
+NEW_ENTRY_PREFIX = "U"
+
+# Where `python main.py generate-data` writes its synthetic cohort. Kept apart
+# from DATASET_PATH so generating never overwrites the real one.
+SYNTHETIC_DATASET_PATH = DATA_DIR / "psu_computing_students.csv"
 
 for _d in (DATA_DIR, OUTPUT_DIR, FIGURE_DIR, TABLE_DIR, MODEL_DIR, REPORT_DIR):
     _d.mkdir(parents=True, exist_ok=True)
@@ -168,7 +194,7 @@ PROGRAM_LABELS = {
 # --------------------------------------------------------------------------- #
 # Shared academic competency domains
 # --------------------------------------------------------------------------- #
-# BSCS reports 17 courses and BSIT reports 24 DIFFERENT courses, so a raw
+# BSCS reports 23 courses and BSIT reports 25 DIFFERENT courses, so a raw
 # per-course feature matrix would be half-empty for every student and the model
 # could identify the program from the pattern of blanks alone. Instead every
 # course is tagged with one or more of the domains below, and the model sees the
@@ -179,6 +205,12 @@ PROGRAM_LABELS = {
 # This is also what the thesis's labelling rubric means by "grades in courses
 # directly aligned to a given career category (e.g. networking courses ->
 # Cybersecurity track)".
+#
+# There is no "professional practice" domain. The earlier form had one because
+# BSCS listed Social Issues and Professional Practice; the revised BSCS form
+# does not, so such a domain would be blank for every BSCS student (see
+# _check_domain_coverage). BSIT's Social and Professional Issues is still
+# collected and reported, like the electives, but feeds no domain.
 ACADEMIC_DOMAINS: dict[str, str] = {
     "foundations":            "Computing Foundations",
     "programming":            "Programming & Software Construction",
@@ -189,7 +221,6 @@ ACADEMIC_DOMAINS: dict[str, str] = {
     "web_design":             "Web, Interface & Multimedia",
     "systems_engineering":    "Systems Analysis & Engineering",
     "infrastructure_support": "Infrastructure & Platform Technologies",
-    "professional_practice":  "Social & Professional Practice",
 }
 
 DOMAIN_KEYS = tuple(ACADEMIC_DOMAINS)
@@ -213,47 +244,58 @@ class Course:
         return f"grade_{self.program.lower()}_{self.key}"
 
 
-# -- BSCS prospectus: 17 courses, in questionnaire order --------------------- #
+# -- BSCS prospectus: 23 courses, in revised-questionnaire order ------------- #
+# The two CS electives are student-chosen, so like the IT electives they carry
+# no domain: collected and reported, but not folded into a comparable score.
 BSCS_COURSES: tuple[Course, ...] = (
     Course("intro_computing", "Introduction to Computing", "BSCS", ("foundations",)),
+    Course("programming_1", "Programming 1", "BSCS", ("programming",)),
+    Course("programming_2", "Programming 2", "BSCS", ("programming",)),
+    Course("discrete_structures_1", "Discrete Structures 1", "BSCS", ("theory_analytics",)),
     Course("data_structures_algorithms", "Data Structures and Algorithms", "BSCS",
            ("programming", "theory_analytics")),
-    Course("information_management", "Information Management", "BSCS", ("data_management",)),
-    Course("app_dev_emerging_tech", "Applications Development and Emerging Technologies", "BSCS",
-           ("programming", "systems_engineering")),
-    Course("discrete_structures_1", "Discrete Structures 1", "BSCS", ("theory_analytics",)),
-    Course("discrete_structures_2", "Discrete Structures 2", "BSCS", ("theory_analytics",)),
     Course("oop", "Object-oriented Programming", "BSCS", ("programming",)),
+    Course("discrete_structures_2", "Discrete Structures 2", "BSCS", ("theory_analytics",)),
+    Course("information_management", "Information Management 1", "BSCS", ("data_management",)),
+    Course("architecture_organization", "Architecture and Organization", "BSCS",
+           ("infrastructure_support",)),
     Course("algorithms_complexity", "Algorithms and Complexity", "BSCS", ("theory_analytics",)),
     Course("automata_formal_languages", "Automata Theory and Formal Languages", "BSCS",
            ("theory_analytics",)),
-    Course("architecture_organization", "Architecture and Organization", "BSCS",
-           ("infrastructure_support",)),
-    Course("info_assurance_security", "Information Assurance and Security", "BSCS", ("security",)),
-    Course("hci", "Human Computer Interaction", "BSCS", ("web_design",)),
+    Course("app_dev_emerging_tech", "Applications Development and Emerging Technologies", "BSCS",
+           ("programming", "systems_engineering")),
     Course("networks_communications", "Networks and Communications", "BSCS", ("networking",)),
-    Course("operating_systems", "Operating Systems", "BSCS", ("infrastructure_support",)),
+    Course("computational_science", "Computational Science", "BSCS", ("theory_analytics",)),
+    Course("advanced_database_systems", "Advanced Database Systems", "BSCS", ("data_management",)),
     Course("programming_languages", "Programming Languages", "BSCS", ("programming",)),
+    Course("cs_elective_1", "CS Elective 1", "BSCS", ()),
     Course("software_engineering_1", "Software Engineering 1", "BSCS", ("systems_engineering",)),
-    Course("social_issues_prof_practice", "Social Issues and Professional Practice", "BSCS",
-           ("professional_practice",)),
+    Course("web_systems", "Web Systems and Technologies", "BSCS", ("web_design",)),
+    Course("info_assurance_security", "Information Assurance and Security", "BSCS", ("security",)),
+    Course("digital_image_processing", "Digital Image Processing", "BSCS", ("web_design",)),
+    Course("hci", "Human Computer Interaction", "BSCS", ("web_design",)),
+    Course("cs_elective_2", "CS Elective 2", "BSCS", ()),
 )
 
-# -- BSIT prospectus: 24 courses, in questionnaire order --------------------- #
+# -- BSIT prospectus: 25 courses, in revised-questionnaire order ------------- #
 # The three IT electives are student-chosen, so they carry no domain: they are
 # still collected and reported, but they do not feed a comparable domain score.
+# Social and Professional Issues has no BSCS counterpart on the revised form
+# (see ACADEMIC_DOMAINS), so it is reported but feeds no domain either.
 BSIT_COURSES: tuple[Course, ...] = (
     Course("intro_computing", "Introduction to Computing", "BSIT", ("foundations",)),
-    Course("programming_1", "Computer Programming 1", "BSIT", ("programming",)),
+    Course("programming_1", "Programming 1", "BSIT", ("programming",)),
     Course("discrete_mathematics", "Discrete Mathematics", "BSIT", ("theory_analytics",)),
     Course("intro_hci", "Introduction to Human Computer Interaction", "BSIT", ("web_design",)),
-    Course("programming_2", "Computer Programming 2", "BSIT", ("programming",)),
+    Course("programming_2", "Programming 2", "BSIT", ("programming",)),
     Course("graphics_visual_computing", "Graphics and Visual Computing", "BSIT", ("web_design",)),
     Course("data_structures_algorithms", "Data Structures and Algorithms", "BSIT",
            ("programming", "theory_analytics")),
     Course("it_elective_1", "IT Elective 1", "BSIT", ()),
     Course("it_elective_2", "IT Elective 2", "BSIT", ()),
     Course("information_management_1", "Information Management 1", "BSIT", ("data_management",)),
+    Course("quantitative_methods", "Quantitative Methods w/ Modelling and Simulation", "BSIT",
+           ("theory_analytics",)),
     Course("network_technologies_1", "Network Technologies 1", "BSIT", ("networking",)),
     Course("integrative_programming_1", "Integrative Programming and Technologies 1", "BSIT",
            ("programming", "systems_engineering")),
@@ -265,8 +307,7 @@ BSIT_COURSES: tuple[Course, ...] = (
     Course("web_systems_1", "Web Systems and Technologies 1", "BSIT", ("web_design",)),
     Course("multimedia_systems", "Multimedia Systems", "BSIT", ("web_design",)),
     Course("it_elective_3", "IT Elective 3", "BSIT", ()),
-    Course("social_professional_issues", "Social and Professional Issues", "BSIT",
-           ("professional_practice",)),
+    Course("social_professional_issues", "Social and Professional Issues", "BSIT", ()),
     Course("app_dev_emerging_tech_1", "Application Development and Emerging Technologies 1", "BSIT",
            ("programming", "systems_engineering")),
     Course("gis", "Geographic Information System", "BSIT", ("data_management",)),
@@ -310,13 +351,25 @@ _check_domain_coverage()
 # --------------------------------------------------------------------------- #
 # Certifications, seminars and training  (Part III, Q7-Q9)
 # --------------------------------------------------------------------------- #
-# Q9 asks what KIND of credential it was. Each becomes a 0/1 feature.
+# Q9 asks what KIND of credential each activity was, as a one-letter type code.
+# Each type becomes a 0/1 feature: 1 if ANY listed activity had that code.
 CERTIFICATION_TYPES: dict[str, str] = {
-    "certification_exam": "Certification examination",
+    "certification_exam": "Certification earned after passing an assessment",
     "technical_seminar": "Technical seminar",
     "workshop": "Workshop",
     "training_program": "Training program",
     "webinar": "Webinar",
+    "other": "Other",
+}
+
+# The type codes printed on the revised form, in the same order.
+CERT_TYPE_CODES: dict[str, str] = {
+    "C": "certification_exam",
+    "S": "technical_seminar",
+    "W": "workshop",
+    "T": "training_program",
+    "B": "webinar",
+    "O": "other",
 }
 
 CERT_TYPE_KEYS = tuple(f"cert_type_{t}" for t in CERTIFICATION_TYPES)
@@ -357,11 +410,14 @@ CERT_KEYWORDS: tuple[tuple[str, str], ...] = (
 # --------------------------------------------------------------------------- #
 # Self-reported skills  (Part IV, Q10-Q12)  --  CHECKBOXES, not ratings
 # --------------------------------------------------------------------------- #
-# The instrument says "Check all the skills you have actually used", so every
-# skill is BINARY: 1 = ticked, 0 = not ticked, blank = the student skipped the
-# whole question. Do not reintroduce a 1-5 scale here; intensity was never
-# collected and inventing it would put numbers in Chapter V that no student
-# ever reported.
+# The instrument says "Check all activities you have actually performed during
+# your degree program ... These items ask about experience, not proven
+# proficiency." So every skill is BINARY:
+#   1     = ticked
+#   0     = not ticked, or "None of the listed activities"
+#   blank = the group was skipped or answered "Prefer not to answer"
+# Do not reintroduce a 1-5 scale here; intensity was never collected and
+# inventing it would put numbers in Chapter V that no student ever reported.
 SKILL_PRESENT, SKILL_ABSENT = 1, 0
 
 
@@ -375,42 +431,64 @@ class Skill:
 
 TECHNICAL_SKILLS: tuple[Skill, ...] = (
     Skill("programming", "tech", "Programming",
-          "Writing programs in Python, Java, C++, JavaScript and other programming languages"),
-    Skill("web_mobile_dev", "tech", "Web / Mobile Development",
-          "Building a website or Android app"),
-    Skill("database_sql", "tech", "Database & SQL",
-          "Designing tables and writing SQL queries"),
+          "Writing programs in Python, Java, C++, JavaScript, or another programming language"),
+    Skill("web_dev", "tech", "Website Development",
+          "Building a website"),
+    Skill("mobile_dev", "tech", "Mobile App Development",
+          "Building a mobile application"),
+    Skill("database_design", "tech", "Database Design",
+          "Designing database tables"),
+    Skill("sql", "tech", "SQL Queries",
+          "Writing SQL queries"),
     Skill("networking", "tech", "Networking",
-          "Setting up a LAN, configuring routers or switches"),
-    Skill("it_support", "tech", "IT Support & Troubleshooting",
-          "Helping users with computer problems, fixing hardware or software"),
+          "Setting up a local area network or configuring a router or switch"),
+    Skill("it_support", "tech", "IT Troubleshooting",
+          "Troubleshooting computer hardware or software problems"),
+    # On the revised form, but not offered when final-data.csv was collected:
+    # blank for every respondent in that dataset, asked of anyone using
+    # `python main.py predict`.
+    Skill("security_practices", "tech", "Security Practices",
+          "Applying security practices to accounts, devices, or applications"),
 )
 
 HARD_SKILLS: tuple[Skill, ...] = (
     Skill("data_analysis", "hard", "Data Analysis",
-          "Analyzing data with Excel or Python, making charts"),
-    Skill("graphic_ui_design", "hard", "Graphic / UI-UX Design",
-          "Making a poster or app screen in Canva or Figma"),
-    Skill("office_productivity", "hard", "Office Productivity",
-          "Advanced Excel formulas, Word, Google Workspace"),
+          "Analyzing data or making charts using Excel, Python, or similar tools"),
+    Skill("graphic_design", "hard", "Graphic Design",
+          "Creating graphics or posters"),
+    Skill("ui_design", "hard", "UI / Prototype Design",
+          "Designing user interfaces or prototypes"),
+    Skill("spreadsheets", "hard", "Advanced Spreadsheets",
+          "Using advanced spreadsheet formulas"),
+    Skill("documents", "hard", "Document Preparation",
+          "Preparing or collaborating on documents using Word or Google Workspace"),
     Skill("project_management", "hard", "Project Management",
-          "Planning tasks using Agile/Scrum or Trello"),
+          "Planning or tracking project tasks using Agile/Scrum, Trello, or similar methods/tools"),
     Skill("research_writing", "hard", "Research & Technical Writing",
           "Writing research papers or technical documents"),
 )
 
 SOFT_SKILLS: tuple[Skill, ...] = (
-    Skill("communication", "soft", "Communication",
-          "Presenting your project, writing a clear email or report"),
+    Skill("presenting", "soft", "Presenting",
+          "Presenting a project to an audience"),
+    Skill("written_communication", "soft", "Written Communication",
+          "Writing a clear email or report"),
     Skill("teamwork", "soft", "Teamwork",
           "Sharing tasks fairly in a group project"),
     Skill("leadership", "soft", "Leadership",
           "Leading a group or organizing an activity"),
     Skill("problem_solving", "soft", "Problem Solving",
-          "Finding and fixing an error in your program"),
+          "Comparing possible solutions to a problem and explaining a choice"),
     Skill("adaptability", "soft", "Adaptability",
           "Learning a new tool because the project needed it"),
 )
+
+# The question stems of Q10-Q12, as printed on the revised form.
+SKILL_GROUP_QUESTIONS = {
+    "tech": "10. Technical computing skills",
+    "hard": "11. Hard skills for computer related work",
+    "soft": "12. Soft skills for computer related work",
+}
 
 ALL_SKILLS: tuple[Skill, ...] = TECHNICAL_SKILLS + HARD_SKILLS + SOFT_SKILLS
 
@@ -457,11 +535,14 @@ class Signal:
     certs: tuple = ()            # keys from CERT_DOMAINS
 
 
+# The last two signals have no academic domain: no course on the revised form
+# measures leadership or client communication, so they rest on the ticked
+# skills and certificates alone.
 SIGNALS: tuple[Signal, ...] = (
     Signal(
         "programming", "Programming & Software Construction",
         domains=("programming",),
-        tech_skills=("programming", "web_mobile_dev"),
+        tech_skills=("programming", "web_dev", "mobile_dev"),
         certs=("programming",),
     ),
     Signal(
@@ -474,7 +555,7 @@ SIGNALS: tuple[Signal, ...] = (
     Signal(
         "data_management", "Data & Database Management",
         domains=("data_management",),
-        tech_skills=("database_sql",),
+        tech_skills=("database_design", "sql"),
         hard_skills=("data_analysis",),
         certs=("database",),
     ),
@@ -487,14 +568,14 @@ SIGNALS: tuple[Signal, ...] = (
     Signal(
         "security", "Information Assurance & Security",
         domains=("security", "networking"),
-        tech_skills=("networking",),
+        tech_skills=("security_practices", "networking"),
         certs=("security",),
     ),
     Signal(
         "web_design", "Web, Interface & Multimedia",
         domains=("web_design",),
-        tech_skills=("web_mobile_dev",),
-        hard_skills=("graphic_ui_design",),
+        tech_skills=("web_dev", "mobile_dev"),
+        hard_skills=("graphic_design", "ui_design"),
         certs=("web_cloud",),
     ),
     Signal(
@@ -510,21 +591,20 @@ SIGNALS: tuple[Signal, ...] = (
     Signal(
         "documentation_clerical", "Documentation & Office Operations",
         domains=("foundations",),
-        hard_skills=("office_productivity", "research_writing"),
+        hard_skills=("spreadsheets", "documents", "research_writing"),
+        soft_skills=("written_communication",),
         certs=("office_productivity",),
     ),
     Signal(
         "leadership_management", "Leadership & Project Management",
-        domains=("professional_practice",),
         hard_skills=("project_management",),
         soft_skills=("leadership",),
         certs=("leadership_management",),
     ),
     Signal(
         "communication_service", "Communication & Client Service",
-        domains=("professional_practice",),
         hard_skills=("research_writing",),
-        soft_skills=("communication", "teamwork", "adaptability"),
+        soft_skills=("presenting", "written_communication", "teamwork", "adaptability"),
     ),
 )
 
@@ -566,6 +646,13 @@ WORK_CATEGORY_DESCRIPTIONS = {
 
 TARGET_COLUMN = "work_category"
 
+# A category with fewer students than this cannot be modelled: after the 70-30
+# split it would have at most one training member, so some cross-validation
+# fold would train without it and XGBoost refuses a label it never saw. Such
+# students stay in the descriptive profile (SOP 1) but are left out of
+# training, evaluation and the fitted model, and the CLI says so every time.
+MIN_CLASS_MEMBERS = 3
+
 
 # --------------------------------------------------------------------------- #
 # The labelling rubric  (Chapter IV, "Scoring Criteria")
@@ -606,6 +693,15 @@ class WorkCategoryProfile:
     skills: dict         # skill column -> weight
 
 
+# Each weight dictionary sums to 1.00. The earlier form's "professional
+# practice" domain weight (Clerical 0.16, Supervisory 0.30, Managerial 0.32) was
+# moved to the remaining domains in proportion, since the revised BSCS form no
+# longer has a course for it. The old "communication" checkbox became two
+# (presenting, written communication), "web/mobile" became two, "database &
+# SQL" became two, "graphic/UI" became two and "office productivity" became
+# spreadsheets + documents; each old weight is split across its successors.
+# Technical's old skill weights were scaled to 90% to make room for the new
+# security-practices item at 10%.
 WORK_CATEGORY_PROFILES: dict[str, WorkCategoryProfile] = {
     "Technical": WorkCategoryProfile(
         domains={"programming": 0.24, "theory_analytics": 0.14, "networking": 0.14,
@@ -613,38 +709,38 @@ WORK_CATEGORY_PROFILES: dict[str, WorkCategoryProfile] = {
                  "web_design": 0.08, "systems_engineering": 0.04},
         certs={"programming": 0.22, "networking": 0.20, "security": 0.18,
                "database": 0.16, "web_cloud": 0.14, "data_analytics": 0.10},
-        skills={"tech_programming": 0.24, "tech_web_mobile_dev": 0.18,
-                "tech_database_sql": 0.18, "tech_networking": 0.16,
-                "tech_it_support": 0.12, "soft_problem_solving": 0.12},
+        skills={"tech_programming": 0.22, "tech_web_dev": 0.09, "tech_mobile_dev": 0.07,
+                "tech_database_design": 0.08, "tech_sql": 0.08, "tech_networking": 0.14,
+                "tech_it_support": 0.11, "tech_security_practices": 0.10,
+                "soft_problem_solving": 0.11},
     ),
     "Clerical": WorkCategoryProfile(
-        domains={"foundations": 0.26, "data_management": 0.24, "web_design": 0.16,
-                 "professional_practice": 0.16, "infrastructure_support": 0.10,
-                 "systems_engineering": 0.08},
+        domains={"foundations": 0.31, "data_management": 0.29, "web_design": 0.19,
+                 "infrastructure_support": 0.12, "systems_engineering": 0.09},
         certs={"office_productivity": 0.46, "database": 0.26, "data_analytics": 0.16,
                "networking": 0.12},
-        skills={"hard_office_productivity": 0.30, "hard_research_writing": 0.20,
-                "tech_it_support": 0.18, "soft_communication": 0.18,
+        skills={"hard_spreadsheets": 0.15, "hard_documents": 0.15,
+                "hard_research_writing": 0.20, "tech_it_support": 0.18,
+                "soft_written_communication": 0.10, "soft_presenting": 0.08,
                 "soft_teamwork": 0.14},
     ),
     "Supervisory": WorkCategoryProfile(
-        domains={"professional_practice": 0.30, "systems_engineering": 0.22,
-                 "infrastructure_support": 0.16, "networking": 0.14,
-                 "data_management": 0.10, "foundations": 0.08},
+        domains={"systems_engineering": 0.31, "infrastructure_support": 0.23,
+                 "networking": 0.20, "data_management": 0.14, "foundations": 0.12},
         certs={"leadership_management": 0.44, "networking": 0.20, "security": 0.18,
                "office_productivity": 0.18},
         skills={"hard_project_management": 0.26, "soft_leadership": 0.24,
-                "soft_teamwork": 0.18, "soft_communication": 0.18,
-                "soft_adaptability": 0.14},
+                "soft_teamwork": 0.18, "soft_presenting": 0.10,
+                "soft_written_communication": 0.08, "soft_adaptability": 0.14},
     ),
     "Managerial": WorkCategoryProfile(
-        domains={"professional_practice": 0.32, "systems_engineering": 0.26,
-                 "data_management": 0.16, "foundations": 0.14, "security": 0.12},
+        domains={"systems_engineering": 0.38, "data_management": 0.24,
+                 "foundations": 0.21, "security": 0.17},
         certs={"leadership_management": 0.46, "office_productivity": 0.22,
                "data_analytics": 0.18, "security": 0.14},
         skills={"soft_leadership": 0.26, "hard_project_management": 0.22,
-                "hard_research_writing": 0.18, "soft_communication": 0.18,
-                "soft_adaptability": 0.16},
+                "hard_research_writing": 0.18, "soft_presenting": 0.10,
+                "soft_written_communication": 0.08, "soft_adaptability": 0.16},
     ),
 }
 
@@ -972,9 +1068,9 @@ def pretty_feature_name(column: str) -> str:
         "evt_value": "EVT: Value (Skills & Credentials)",
         "core_grade_mean": "Mean Domain Grade (Points)",
         "core_grade_std": "Consistency of Domain Grades",
-        "tech_skill_count": "Technical Skills Ticked",
-        "hard_skill_count": "Hard Skills Ticked",
-        "soft_skill_count": "Soft Skills Ticked",
+        "tech_skill_count": "Technical Activities Ticked",
+        "hard_skill_count": "Hard-Skill Activities Ticked",
+        "soft_skill_count": "Soft-Skill Activities Ticked",
     }
     return special.get(column, column.replace("_", " ").title())
 

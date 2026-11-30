@@ -11,14 +11,15 @@ PSU Explainable Career Category Recommendation System - entry point.
 
 Quick start
 -----------
-    python main.py                    run the whole pipeline, then offer to
-                                      predict your own career category
-    python main.py predict            answer the questionnaire yourself
+    python main.py                    run the whole pipeline on the final
+                                      dataset (data/final-model.csv), then
+                                      open the questionnaire window
+    python main.py ui                 the questionnaire window (opens after run-all)
+    python main.py predict            the same questionnaire in the terminal
     python main.py --help             list every command
 
 Individual steps
 ----------------
-    python main.py generate-data      build the synthetic cohort
     python main.py profile            descriptive statistics        (SOP 1)
     python main.py train              XGBoost vs LogReg vs ZeroR    (SOP 2)
     python main.py explain            SHAP feature importance       (SOP 4)
@@ -27,12 +28,12 @@ Individual steps
     python main.py batch              cohort-wide export
     python main.py ablation           test the feature engineering
     python main.py tune               hyperparameter search
+    python main.py generate-data      synthetic cohort, for testing with --data
 
-Running on the real cohort
---------------------------
-    python scripts/clean_real_data.py       Google Forms export -> clean CSV
-    python scripts/build_model_dataset.py   clean CSV -> model schema
-    python main.py --data data/real-cohort-model.csv
+Rebuilding the dataset from data/final-data.csv
+-----------------------------------------------
+    python scripts/clean_real_data.py       final-data.csv -> final-data-clean.csv
+    python scripts/build_model_dataset.py   clean CSV -> data/final-model.csv
 """
 
 import sys

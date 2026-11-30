@@ -390,6 +390,34 @@ def get_feature_columns(feature_set: str = "full") -> list[str]:
     return list(FEATURE_SETS[feature_set])
 
 
+def fit_label_encoder(y):
+    """Encode only the work categories that actually occur in `y`.
+
+    XGBoost needs the integer labels to be 0..k-1 with every one present, so an
+    encoder fitted on all four categories breaks as soon as one is absent from
+    the training data. Order follows LabelEncoder (alphabetical), as before.
+    """
+    from sklearn.preprocessing import LabelEncoder
+
+    present = set(pd.Series(y).dropna())
+    return LabelEncoder().fit([c for c in cfg.WORK_CATEGORIES if c in present])
+
+
+def modelling_frame(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Drop students whose category is too small to model.
+
+    Returns the kept frame and {category: [student ids]} for what was dropped,
+    so the caller can say exactly who was left out and why.
+    """
+    counts = df[cfg.TARGET_COLUMN].value_counts()
+    small = [c for c, n in counts.items() if n < cfg.MIN_CLASS_MEMBERS]
+    dropped = {
+        c: df.loc[df[cfg.TARGET_COLUMN] == c, "student_id"].astype(str).tolist() for c in small
+    }
+    kept = df[~df[cfg.TARGET_COLUMN].isin(small)].reset_index(drop=True)
+    return kept, dropped
+
+
 def make_xy(
     df: pd.DataFrame,
     feature_set: str = "full",
