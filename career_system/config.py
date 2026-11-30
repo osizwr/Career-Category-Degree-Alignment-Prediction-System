@@ -1081,3 +1081,12 @@ def normalise_weights(weights: dict) -> dict:
     if total <= 0:
         raise ValueError("Weight dictionary must have a positive total.")
     return {k: v / total for k, v in weights.items()}
+
+
+def display_path(path) -> str:
+    """Project-relative when the path is inside the project, absolute otherwise."""
+    path = Path(path)
+    try:
+        return str(path.resolve().relative_to(PROJECT_ROOT.resolve()))
+    except ValueError:
+        return str(path)

@@ -538,16 +538,20 @@ def open_window(args) -> bool:
         print("          brew install python-tk@3.12")
         return False
 
+    step("Opening the questionnaire window (close it to finish)")
+    recommender = _load_recommender(args)
+
+    # Build the real window directly. Do NOT probe for a display with a
+    # throwaway tkinter.Tk() that is destroyed at once: on macOS Tk 9 that
+    # window's pending "show" idle task then runs inside the real window's
+    # mainloop and crashes Python ("Python quit unexpectedly", SIGTRAP in
+    # Tk_MacOSXGetTkWindow).
     try:
-        probe = tkinter.Tk()
-        probe.destroy()
+        app = gui.CareerApp(recommender, top_n=getattr(args, "top_n", 3))
     except tkinter.TclError as exc:
         print(f"\n  [!] The window cannot open here ({exc}).")
         return False
-
-    step("Opening the questionnaire window (close it to finish)")
-    recommender = _load_recommender(args)
-    gui.launch(recommender, top_n=getattr(args, "top_n", 3))
+    gui.run(app)
     print("\n  Window closed.")
     return True
 

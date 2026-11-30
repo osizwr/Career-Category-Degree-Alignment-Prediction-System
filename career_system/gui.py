@@ -772,7 +772,7 @@ class CareerApp(tk.Tk):
         agreed = messagebox.askyesno(
             "Save your answers for research use?",
             "If you agree, the answers you gave (no name or student number) are added to "
-            f"{cfg.NEW_ENTRIES_PATH.relative_to(cfg.PROJECT_ROOT)} and used, together with the "
+            f"{cfg.display_path(cfg.NEW_ENTRIES_PATH)} and used, together with the "
             "survey dataset, the next time the model is trained.\n\n"
             "Choose No if you were only trying the system out, or answered for someone else, "
             "so the training data stays genuine.\n\n"
@@ -829,10 +829,19 @@ class CareerApp(tk.Tk):
             pane.to_top()
 
 
-def launch(recommender, top_n: int = 3) -> None:
-    """Open the window and block until it is closed."""
-    app = CareerApp(recommender, top_n=top_n)
+def run(app: CareerApp) -> None:
+    """Bring an already-built window to the front and block until it is closed.
+
+    Create exactly ONE Tk root per process and never destroy one before its
+    event loop has run: on macOS Tk 9 a destroyed root's pending "show" idle
+    task crashes the next mainloop (see cli.open_window).
+    """
     app.lift()
     app.attributes("-topmost", True)
     app.after(300, lambda: app.attributes("-topmost", False))
     app.mainloop()
+
+
+def launch(recommender, top_n: int = 3) -> None:
+    """Build the window and run it until it is closed."""
+    run(CareerApp(recommender, top_n=top_n))

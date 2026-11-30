@@ -399,7 +399,7 @@ def ask_save_consent() -> bool:
     _section(
         "SAVE YOUR ANSWERS FOR RESEARCH USE?",
         "If you agree, the answers you gave (no name or student number) are "
-        f"added to {cfg.NEW_ENTRIES_PATH.relative_to(cfg.PROJECT_ROOT)} and used, "
+        f"added to {cfg.display_path(cfg.NEW_ENTRIES_PATH)} and used, "
         "together with the survey dataset, the next time the model is trained. "
         "Choose No if you were only trying the system out, or answered for "
         "someone else, so the training data stays genuine."

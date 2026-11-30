@@ -36,8 +36,40 @@ python main.py                       # runs the entire pipeline
 ```
 
 That single command profiles the final cohort, benchmarks all three classifiers, computes
-SHAP explanations, prints a full student report, exports the whole cohort, and then offers
-to run you through the revised questionnaire. Everything lands in `outputs/`.
+SHAP explanations, prints a full student report, exports the whole cohort, and then **opens
+the questionnaire window** (below). Everything lands in `outputs/`.
+
+### The questionnaire window
+
+When training finishes, `python main.py` opens a desktop window (Tkinter, pure Python). Open
+it on its own, using the model the last run saved, with:
+
+```bash
+python main.py ui
+```
+
+**Left: the revised questionnaire**, in three tabs:
+
+* **Part II:** Item 4 (BSCS / BSIT), Item 6 (permission for academic records), and that
+  program's course grades and GWA. GWA defaults to the mean of the grades you entered.
+* **Part III:** Item 7, then one row per activity with its C/S/W/T/B/O type codes.
+* **Part IV:** Items 10–12, each with "Others", "None of the listed activities" and "Prefer
+  not to answer".
+
+**Right: exactly four results:**
+
+1. **Work category:** the predicted category and the model's confidence.
+2. **Job category:** the illustrative job roles that best fit the profile.
+3. **SHAP:** a bar chart of the answers that pushed the prediction toward (green) or away
+   from (red) that category, plus the same explanation in sentences.
+4. **Suggested sector:** the Palawan sectors and employers for the top job role.
+
+"Save my answers for research use" asks for consent and saves the current respondent once
+(see below). "New respondent" clears the form for the next person.
+
+Tkinter ships with Python on Windows and with the python.org installer. Homebrew's Python
+needs `brew install python-tk@3.12`. Without a display (for example over SSH),
+`python main.py` falls back to the terminal questionnaire.
 
 ### Rebuilding the dataset
 
@@ -61,7 +93,8 @@ writes the per-student worksheet `data/final-model-rubric.csv`.
 | `python main.py profile` | Descriptive statistics of the cohort | SOP 1 / Obj. 1 |
 | `python main.py train` | XGBoost vs Logistic Regression vs ZeroR | SOP 2 / Obj. 2 |
 | `python main.py recommend` | One student's full recommendation report | SOP 3 / Obj. 3 |
-| `python main.py predict` | **Answer the questionnaire yourself and get a prediction** | Obj. 3 / 5 demo |
+| `python main.py ui` | **The questionnaire window: work category, job category, SHAP, sector** | Obj. 3 / 5 demo |
+| `python main.py predict` | The same questionnaire in the terminal, with the full text report | Obj. 3 / 5 demo |
 | `python main.py explain` | SHAP global feature importance | SOP 4 / Obj. 4 |
 | `python main.py batch` | Cohort-wide recommendation export | Obj. 5 input |
 | `python main.py ablation` | Does the feature engineering actually help? | — |
@@ -72,8 +105,9 @@ Useful flags: `--data your.csv`, `--seed 42`, `--feature-set core`,
 
 ### Testing your own profile
 
-After `python main.py` finishes training it offers to run you through the questionnaire
-yourself. You can also start it directly:
+The terminal version of the questionnaire is useful without a display, or when you want the
+full text report (degree alignment, RIASEC, skill gaps and the rubric comparison) that the
+window deliberately leaves out:
 
 ```bash
 python main.py predict                              # answer the form now
@@ -96,7 +130,8 @@ agree.
 
 ### Your answers can become training data
 
-When the report is shown, the questionnaire asks whether you agree to research use of your
+After the results are shown (in the window, via "Save my answers for research use"; in the
+terminal, by a final question), you are asked whether you agree to research use of your
 responses (the form's Item 2). Only on **Yes** is the answer appended to
 `data/new-entered-data.csv`, as one row with:
 
@@ -367,7 +402,8 @@ psu-career-alignment/
 │   ├── alignment.py            degree alignment %, career match, employers
 │   ├── profiling.py            descriptive statistics (SOP 1)
 │   ├── recommender.py          the full per-student report
-│   ├── interactive.py          the questionnaire you answer yourself
+│   ├── interactive.py          the questionnaire in the terminal (+ saving answers)
+│   ├── gui.py                  the questionnaire window (Tkinter): four results only
 │   └── cli.py                  command line interface
 ├── data/
 └── outputs/
