@@ -28,7 +28,6 @@ Individual steps
     python main.py batch              cohort-wide export
     python main.py ablation           test the feature engineering
     python main.py tune               hyperparameter search
-    python main.py generate-data      synthetic cohort, for testing with --data
 
 Rebuilding the dataset from data/final-data.csv
 -----------------------------------------------

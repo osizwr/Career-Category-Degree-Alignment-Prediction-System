@@ -78,10 +78,6 @@ DATASET_PATH = DATA_DIR / "final-model.csv"
 NEW_ENTRIES_PATH = DATA_DIR / "new-entered-data.csv"
 NEW_ENTRY_PREFIX = "U"
 
-# Where `python main.py generate-data` writes its synthetic cohort. Kept apart
-# from DATASET_PATH so generating never overwrites the real one.
-SYNTHETIC_DATASET_PATH = DATA_DIR / "psu_computing_students.csv"
-
 for _d in (DATA_DIR, OUTPUT_DIR, FIGURE_DIR, TABLE_DIR, MODEL_DIR, REPORT_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 

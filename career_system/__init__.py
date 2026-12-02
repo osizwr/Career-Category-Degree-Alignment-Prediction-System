@@ -19,7 +19,6 @@ features        raw questionnaire columns -> engineered matrix (academic
                 domains, competency signals, RIASEC, EVT)
 labelling       the Chapter IV scoring rubric: 30% core courses, 20% GWA,
                 25% certifications, 25% skills
-data_generator  synthetic cohort used until the real AY 2026-2027 data exists
 models          ZeroR / Logistic Regression / XGBoost + leak-free SMOTE pipelines
 benchmark       70-30 split, Stratified 5-Fold CV, Accuracy/Precision/Recall/F1
 explain         SHAP global and per-student explanations, including the
@@ -36,7 +35,6 @@ __all__ = [
     "config",
     "features",
     "labelling",
-    "data_generator",
     "models",
     "benchmark",
     "explain",

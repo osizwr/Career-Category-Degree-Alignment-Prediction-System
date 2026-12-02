@@ -89,7 +89,6 @@ writes the per-student worksheet `data/final-model-rubric.csv`.
 
 | Command | What it does | Thesis objective |
 |---|---|---|
-| `python main.py generate-data` | Build a synthetic cohort (testing only; use it with `--data`) | — |
 | `python main.py profile` | Descriptive statistics of the cohort | SOP 1 / Obj. 1 |
 | `python main.py train` | XGBoost vs Logistic Regression vs ZeroR | SOP 2 / Obj. 2 |
 | `python main.py recommend` | One student's full recommendation report | SOP 3 / Obj. 3 |
@@ -262,20 +261,7 @@ The signed table is still there for the appendix: `shap_explanation` in the JSON
 
 ### 1. "Where do the labels come from?"
 
-This is the question to prepare hardest for, because the honest answer has two parts.
-
-**On the final dataset they come from the Chapter IV rubric** (below). **On the synthetic
-test cohort** (`python main.py generate-data`, only used when passed with `--data`) they
-are manufactured by a documented random-utility model:
-
-```
-U(category) = intercept + strength · Σ wᵢ · z(signalᵢ) + Gumbel noise
-label       = argmax over categories
-```
-
-The noise is tuned so the ceiling sits near 85%, and Supervisory/Managerial deliberately
-overlap — which is why they are the confusable pair in the confusion matrix, just like real
-data would be.
+They come from the Chapter IV rubric.
 
 **The Chapter IV rubric** is implemented in `career_system/labelling.py`: core course
 performance 30%, GWA 20%, certifications 25%, self-reported skills 25%, highest composite
@@ -286,7 +272,7 @@ Clerical 35, Supervisory 31 and Managerial 1: Managerial has almost no evidence 
 because only 12 of 104 respondents hold any credential and no course on the revised form
 measures leadership.
 
-**Either way, reported accuracy is optimistic, and for the same reason.** The rubric scores a
+**Reported accuracy is therefore optimistic.** The rubric scores a
 student on exactly the variables the classifier uses as predictors, so the label is a
 deterministic function of the features and the model is re-learning a formula this repository
 already contains. Say this plainly in Chapter V rather than letting a panelist find it.
@@ -395,7 +381,6 @@ psu-career-alignment/
 │   ├── config.py               ← all domain knowledge you edit
 │   ├── features.py             raw → engineered (domains, RIASEC, EVT, signals)
 │   ├── labelling.py            the Chapter IV scoring rubric (30/20/25/25)
-│   ├── data_generator.py       synthetic cohort (testing only)
 │   ├── models.py               ZeroR, LogReg, XGBoost + leak-free pipelines
 │   ├── benchmark.py            split, CV, metrics, McNemar, figures
 │   ├── explain.py              SHAP global + per-student, and the sentences for both

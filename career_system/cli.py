@@ -1,7 +1,6 @@
 """
 Command line interface.
 
-    python main.py generate-data      build a synthetic cohort CSV (testing only)
     python main.py profile            descriptive statistics (SOP 1)
     python main.py train              XGBoost vs LogReg vs ZeroR (SOP 2)
     python main.py explain            SHAP global feature importance (SOP 4)
@@ -28,7 +27,6 @@ import pandas as pd
 from . import alignment as align
 from . import benchmark as bm
 from . import config as cfg
-from . import data_generator as dg
 from . import explain as xai
 from . import features as feat
 from . import interactive as ui
@@ -90,8 +88,7 @@ def load_dataset(path=None, required: bool = True, for_modelling: bool = True) -
             print("    Build it from the final survey data:")
             print("        python scripts/clean_real_data.py")
             print("        python scripts/build_model_dataset.py")
-        print("    Or pass --data /path/to/your.csv (`python main.py generate-data` "
-              "writes a synthetic one).")
+        print("    Or pass --data /path/to/your.csv.")
         sys.exit(1)
 
     df = pd.read_csv(path)
@@ -146,30 +143,6 @@ def report_written(paths: dict) -> None:
 # --------------------------------------------------------------------------- #
 # Commands
 # --------------------------------------------------------------------------- #
-def cmd_generate_data(args) -> pd.DataFrame:
-    banner("GENERATE SYNTHETIC COHORT")
-    print(textwrap.dedent(f"""
-        The system trains on the final survey data ({shown_path(cfg.DATASET_PATH)}).
-        This generator builds a SYNTHETIC cohort with the same schema, for testing
-        the pipeline at a larger N. It is written to
-        {shown_path(cfg.SYNTHETIC_DATASET_PATH)}; use it with --data. See
-        career_system/data_generator.py for how its labels are produced.
-    """).strip())
-
-    df = dg.generate_dataset(
-        n_students=args.n, seed=args.seed, missing_rate=args.missing_rate
-    )
-    path = dg.save_dataset(df, args.out)
-
-    print()
-    print(dg.describe_dataset(df))
-    print(f"\n  Saved to {shown_path(path)}")
-
-    bm.plot_class_distribution(df)
-    print(f"  Figure   outputs/figures/class_distribution.png")
-    return df
-
-
 def cmd_profile(args) -> None:
     banner("STEP 2 - DESCRIPTIVE PROFILE OF THE COHORT  (SOP 1)")
     df = load_dataset(args.data, for_modelling=False)
@@ -589,15 +562,6 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--seed", type=int, default=cfg.RANDOM_STATE, help="random seed (default: 42)")
         p.add_argument("--tag", default="", help="suffix for saved artefacts, e.g. --tag v2")
         return p
-
-    p = common(sub.add_parser("generate-data",
-                              help="build a synthetic cohort for testing (not used by default)"))
-    p.add_argument("--n", type=int, default=400, help="number of students (default: 400)")
-    p.add_argument("--missing-rate", type=float, default=0.015,
-                   help="fraction of self-reported cells left blank (default: 0.015)")
-    p.add_argument("--out", help=f"output CSV path (default: "
-                                 f"{shown_path(cfg.SYNTHETIC_DATASET_PATH)})")
-    p.set_defaults(func=cmd_generate_data)
 
     p = common(sub.add_parser("profile", help="descriptive statistics of the cohort (SOP 1)"))
     p.set_defaults(func=cmd_profile)

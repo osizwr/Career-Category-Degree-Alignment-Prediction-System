@@ -12,8 +12,7 @@ __pycache__/
 # Generated artefacts -- these are all reproducible with `python main.py`
 outputs/
 
-# The synthetic dataset is regenerated deterministically from seed 42.
-# Once you have REAL student data, keep it out of version control entirely:
+# Real student data: consider keeping it out of version control entirely:
 # it is personal information covered by RA 10173.
 # data/*.csv
 

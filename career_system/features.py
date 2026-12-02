@@ -88,10 +88,9 @@ def validate_raw_frame(df: pd.DataFrame, require_target: bool = True) -> None:
         raise ValueError(
             f"Dataset is missing {len(missing)} required column(s): {missing[:12]}"
             f"{' ...' if len(missing) > 12 else ''}\n"
-            f"Expected schema is documented in career_system/features.py. Run "
-            f"`python main.py generate-data` to produce a correctly shaped "
-            f"template you can compare against, or rebuild the real export with "
-            f"`python scripts/build_model_dataset.py`."
+            f"Expected schema is documented in career_system/features.py. Rebuild "
+            f"it from data/final-data.csv with `python scripts/clean_real_data.py` "
+            f"then `python scripts/build_model_dataset.py`."
         )
 
     bad_program = set(df["program"].unique()) - set(cfg.PROGRAMS)
