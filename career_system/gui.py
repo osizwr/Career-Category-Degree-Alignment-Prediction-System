@@ -45,7 +45,7 @@ PROGRAM_OPTIONS = (
     ("BSIT", "Bachelor of Science in Information Technology (BSIT)"),
 )
 
-ITEM_7_TEXT = ("7. Have you earned a professional certification or completed a seminar, "
+ITEM_7_TEXT = (" Have you earned a professional certification or completed a seminar, "
                "workshop, webinar, or training activity relevant to computing or your "
                "intended career during your degree program?")
 
@@ -349,9 +349,9 @@ class CareerApp(tk.Tk):
         profile = ScrollFrame(self.tabs)
         certs = ScrollFrame(self.tabs)
         skills = ScrollFrame(self.tabs)
-        self.tabs.add(profile, text="Part II - Profile & Grades")
-        self.tabs.add(certs, text="Part III - Certifications")
-        self.tabs.add(skills, text="Part IV - Skills")
+        self.tabs.add(profile, text="Profile, Grades & GWA")
+        self.tabs.add(certs, text="Certifications")
+        self.tabs.add(skills, text="Skills")
         self.form_panes = (profile, certs, skills)
 
         self._build_profile(profile.body)
@@ -372,14 +372,14 @@ class CareerApp(tk.Tk):
 
     # Part II ---------------------------------------------------------------
     def _build_profile(self, body):
-        ttk.Label(body, text="4. What is your degree program?", style="Item.TLabel").pack(anchor="w")
+        ttk.Label(body, text="What is your degree program?", style="Item.TLabel").pack(anchor="w")
         self.program = tk.StringVar()
         for key, label in PROGRAM_OPTIONS:
             ttk.Radiobutton(body, text=label, value=key, variable=self.program,
                             command=self._sync_grades).pack(anchor="w", padx=(12, 0))
 
         ttk.Separator(body).pack(fill="x", pady=10)
-        ttk.Label(body, text="6. Separate permission for academic records",
+        ttk.Label(body, text="Separate permission for academic records",
                   style="Item.TLabel").pack(anchor="w")
         wrapping_label(body, text=ui.ITEM_6_TEXT).pack(anchor="w", fill="x", pady=(2, 4))
         self.authorized = tk.StringVar()
@@ -468,7 +468,7 @@ class CareerApp(tk.Tk):
 
     # Part III --------------------------------------------------------------
     def _build_certifications(self, body):
-        ttk.Label(body, text="PART III. CERTIFICATIONS, SEMINARS, AND TRAINING",
+        ttk.Label(body, text="CERTIFICATIONS, SEMINARS, AND TRAINING",
                   style="Item.TLabel").pack(anchor="w")
         wrapping_label(body, text=ITEM_7_TEXT).pack(anchor="w", fill="x", pady=(6, 2))
         self.has_cert = tk.StringVar()
@@ -525,7 +525,7 @@ class CareerApp(tk.Tk):
 
     # Part IV ---------------------------------------------------------------
     def _build_skills(self, body):
-        ttk.Label(body, text="PART IV. SKILLS", style="Item.TLabel").pack(anchor="w")
+        ttk.Label(body, text="SKILLS", style="Item.TLabel").pack(anchor="w")
         wrapping_label(body, text=PART_IV_TEXT).pack(anchor="w", fill="x", pady=(2, 8))
         self.skill_groups = []
         for group in cfg.SKILL_GROUPS:
@@ -664,10 +664,10 @@ class CareerApp(tk.Tk):
         """The form -> the same answer record interactive.run_questionnaire builds."""
         program = self.program.get()
         if program not in cfg.PROGRAMS:
-            raise FormError("Item 4: please choose your degree program.")
+            raise FormError("Please choose your degree program.")
         authorized = self.authorized.get()
         if authorized not in ("yes", "no"):
-            raise FormError("Item 6: please answer whether you authorize access to your "
+            raise FormError("Please answer whether you authorize access to your "
                             "academic records.")
 
         record: dict = {"student_id": "YOU", "program": program,
@@ -725,7 +725,7 @@ class CareerApp(tk.Tk):
                 if not title and not codes:
                     continue
                 if not title:
-                    raise FormError(f"Activity {number}: please give a general title.")
+                    raise FormError(f"Activity {number}: Please give a general title.")
                 if not codes:
                     raise FormError(f"Activity {number} ({title}): tick at least one type code "
                                     f"({', '.join(cfg.CERT_TYPE_CODES)}).")

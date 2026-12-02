@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Formula and Computation Reference Guide — PSU Career System</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 15mm 16mm 15mm;
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 8pt;
+      color: #718096;
+    }
+  }
+
+  :root {
+    --ink: #1a202c;
+    --muted: #4a5568;
+    --border: #e2e8f0;
+    --primary: #1e3a8a;       /* Deep Academic Blue */
+    --primary-light: #eff6ff; /* Soft blue tint */
+    --accent: #0f766e;        /* Teal accent */
+    --formula-bg: #f8fafc;
+    --formula-br: #3b82f6;
+    --source-bg: #fffbeb;
+    --source-br: #f59e0b;
+    --given-bg: #ecfdf5;
+    --given-br: #10b981;
+    --calc-bg: #f1f5f9;
+    --calc-br: #475569;
+  }
+
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 9.6pt;
+    line-height: 1.5;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  /* Header / Title */
+  .header {
+    border-bottom: 2.5px solid var(--primary);
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+  }
+  .institution {
+    font-size: 8pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 0 0 5px;
+  }
+  h1 {
+    font-size: 19pt;
+    font-weight: 800;
+    color: var(--primary);
+    margin: 0 0 6px;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    font-size: 10pt;
+    color: var(--muted);
+    font-style: italic;
+    margin: 0;
+  }
+  .doc-meta {
+    font-size: 8.2pt;
+    color: #64748b;
+    margin-top: 8px;
+  }
+
+  /* Section Styling */
+  .stage-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+
+  .stage-header {
+    display: flex;
+    align-items: center;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+  .stage-pill {
+    background: var(--primary);
+    color: white;
+    font-size: 7.8pt;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-right: 10px;
+  }
+  .stage-title {
+    font-size: 12pt;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 0;
+  }
+  .stage-desc {
+    font-size: 8.8pt;
+    color: var(--muted);
+    margin: 4px 0 10px;
+  }
+
+  /* Grid Layout for Blocks */
+  .block-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .block {
+    border-radius: 4px;
+    padding: 8px 11px;
+    font-size: 8.8pt;
+  }
+  .block-label {
+    font-size: 7.2pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .formula-box {
+    background: var(--formula-bg);
+    border-left: 3.5px solid var(--formula-br);
+  }
+  .formula-box .block-label { color: var(--formula-br); }
+
+  .source-box {
+    background: var(--source-bg);
+    border-left: 3.5px solid var(--source-br);
+  }
+  .source-box .block-label { color: #b45309; }
+
+  .given-box {
+    background: var(--given-bg);
+    border-left: 3.5px solid var(--given-br);
+  }
+  .given-box .block-label { color: #047857; }
+
+  .calc-box {
+    background: var(--calc-bg);
+    border-left: 3.5px solid var(--calc-br);
+  }
+  .calc-box .block-label { color: var(--calc-br); }
+
+  /* Math & Code font */
+  .math {
+    font-family: "SF Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    font-size: 8.6pt;
+    color: #1e293b;
+    line-height: 1.45;
+  }
+  .math strong {
+    color: #0f172a;
+    background: #e2e8f0;
+    padding: 0 3px;
+    border-radius: 2px;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.3pt;
+    margin: 6px 0;
+  }
+  th {
+    background: #f1f5f9;
+    color: #334155;
+    text-align: left;
+    padding: 4px 7px;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+  }
+  td {
+    padding: 4px 7px;
+    border: 1px solid #e2e8f0;
+    color: #1e293b;
+  }
+  td.num {
+    text-align: right;
+    font-family: "SF Mono", Consolas, monospace;
+  }
+  tr.highlight {
+    background: #e0f2fe;
+    font-weight: 600;
+  }
+
+  .legend-bar {
+    display: flex;
+    gap: 12px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin-bottom: 16px;
+    font-size: 8.2pt;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+  }
+
+  .key-callout {
+    background: #fef3c7;
+    border-left: 3.5px solid #d97706;
+    padding: 7px 10px;
+    font-size: 8.3pt;
+    color: #78350f;
+    margin-top: 6px;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="institution">Palawan State University · College of Sciences · Department of Computer Science</div>
+  <h1>Formula &amp; Computation Reference Guide</h1>
+  <div class="subtitle">Complete variable mapping, data sources, given inputs, and worked step-by-step arithmetic for every stage in the pipeline</div>
+  <div class="doc-meta">Definitive companion to <code>docs/data-flow-walkthrough-2.pdf</code> · Follows Student <b>R001</b> (BSCS)</div>
+</div>
+
+<!-- Legend Bar -->
+<div class="legend-bar">
+  <div class="legend-item"><div class="legend-swatch" style="background:#3b82f6;"></div> <b>1. Formula:</b> Mathematical rule</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:#f59e0b;"></div> <b>2. Where Values Come From:</b> Source / Question #</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:#10b981;"></div> <b>3. Given Values:</b> R001 real data</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:#475569;"></div> <b>4. Step-by-Step:</b> Arithmetic calculation</div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 1 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 1</span>
+    <h2 class="stage-title">Raw Answers Arrival &amp; GWA Recomputation</h2>
+  </div>
+  <div class="stage-desc">Verifies academic standing by recalculating GWA directly from individual course grades rather than trusting self-computed spreadsheet values.</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula</span>
+      <div class="math">
+        GWA = (1 / k) · Σ_{i=1}^k g_i &emsp; where g_i ∈ [1.00, 5.00]<br>
+        Checkbox Answers: x ∈ {0, 1} &emsp; Skipped Question: NaN (blank, not zero)
+      </div>
+    </div>
+
+    <div class="block source-box">
+      <span class="block-label">2. Where the Values Come From</span>
+      <div>• <b>g_i (Grades):</b> Survey Part III (Q6) — prospectus course grades entered by student (e.g., 1.50, 3.00, 2.25).<br>
+      • <b>k (Count):</b> Number of completed core subjects (17 for BSCS, 24 for BSIT).<br>
+      • <b>Checkbox x:</b> Survey Part IV (Q10–Q12 skills, Q8 certs). Ticked = 1, Unticked = 0, Skipped = NaN.</div>
+    </div>
+
+    <div class="block given-box">
+      <span class="block-label">3. Given Values for Student R001</span>
+      <div>• Degree: BSCS | Completed courses: k = 17<br>
+      • Grades: [1.50, 3.00, 2.25, 2.75, 2.25, 2.00, 3.00, 2.00, 3.00, 1.50, 1.50, 1.75, 2.00, 1.75, 2.00, 1.25, 1.50]<br>
+      • Ticked skills: 5 out of 15 (Programming, Data Analysis, UI/UX Design, Communication, Teamwork)<br>
+      • Certifications: 0</div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">4. Step-by-Step Calculation</span>
+      <div class="math">
+        Sum of 17 grades = 1.50 + 3.00 + 2.25 + 2.75 + 2.25 + 2.00 + 3.00 + 2.00 + 3.00 + 1.50 + 1.50 + 1.75 + 2.00 + 1.75 + 2.00 + 1.25 + 1.50 = 35.00<br>
+        GWA = 35.00 / 17 = <strong>2.0588</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 2 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 2</span>
+    <h2 class="stage-title">Category Rubric Labeling &amp; Composite Score K(c)</h2>
+  </div>
+  <div class="stage-desc">The Chapter IV Ground-Truth Scoring Criteria. Combines 4 pillars (Core Courses 30%, GWA 20%, Certifications 25%, Skills 25%) to find the preliminary category label.</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula</span>
+      <div class="math">
+        comp(x, W) = ( Σ_i W_i · x_i ) / ( Σ_i W_i · 1[x_i present] ) &emsp; [Blanks Renormalized]<br>
+        For each category c ∈ {Technical, Clerical, Supervisory, Managerial}:<br>
+        &emsp; core_c   = comp( acad_&lt;domain&gt; , profile_c.domains )<br>
+        &emsp; gwa      = gwa_points &emsp; [Identical 86.29 for all categories]<br>
+        &emsp; cert_c   = comp( cert_&lt;domain&gt; × 100 , profile_c.certs )<br>
+        &emsp; skills_c = comp( skill × 100 , profile_c.skills )<br><br>
+        K(c) = (0.30·core_c + 0.20·gwa + 0.25·cert_c + 0.25·skills_c) / (Σ weights present)<br>
+        work_category = argmax_c K(c) &emsp; | &emsp; margin = K_(1) − K_(2)
+      </div>
+    </div>
+
+    <div class="block source-box">
+      <span class="block-label">2. Where the Values Come From</span>
+      <div>• <b>x_i (Component values):</b><br>
+      &emsp; - <code>acad_&lt;domain&gt;</code>: Average PSU percentage points in academic domains (from Stage 4).<br>
+      &emsp; - <code>gwa_points</code>: GWA converted to PSU percentage points (from Stage 3 = 86.29).<br>
+      &emsp; - <code>skill × 100</code>: 100 if ticked in survey Q10–Q12, else 0.<br>
+      &emsp; - <code>cert_&lt;domain&gt; × 100</code>: 100 if certificate held in domain Q8, else 0.<br>
+      • <b>W_i (Weights):</b> Predefined in <code>config.py:WORK_CATEGORY_PROFILES</code> for each work category.<br>
+      • <b>0.30 / 0.20 / 0.25 / 0.25:</b> Chapter IV methodology rubric weights.</div>
+    </div>
+
+    <div class="block given-box">
+      <span class="block-label">3. Given Values for Student R001</span>
+      <div>• gwa_points = 86.29 (same for all categories) | cert_c = 0.00 (no certificates held)<br>
+      • Skills ticked: Tech Programming (100), Hard Data Analysis (100), Hard Graphic UI Design (100), Soft Communication (100), Soft Teamwork (100). All others = 0.</div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">4. Step-by-Step Calculation</span>
+      <table>
+        <tr>
+          <th>Category (c)</th>
+          <th>Core Course Calculation (30%)</th>
+          <th>Skills Calculation (25%)</th>
+          <th>Rubric Formula K(c)</th>
+          <th>Composite Score</th>
+        </tr>
+        <tr class="highlight">
+          <td><b>Supervisory</b></td>
+          <td>0.30(93)+0.22(87)+0.16(91.5)+0.14(87)+0.10(84)+0.08(93) = <b>89.70</b></td>
+          <td>Teamwork 0.18(100) + Comm 0.18(100) = <b>36.00</b></td>
+          <td>0.30(89.70) + 0.20(86.29) + 0.25(0) + 0.25(36.00)</td>
+          <td class="num"><b>53.17</b> (Winner)</td>
+        </tr>
+        <tr>
+          <td><b>Clerical</b></td>
+          <td>0.26(93)+0.24(84)+0.16(90)+0.16(93)+0.10(91.5)+0.08(87) = <b>89.73</b></td>
+          <td>Comm 0.18(100) + Teamwork 0.14(100) = <b>32.00</b></td>
+          <td>0.30(89.73) + 0.20(86.29) + 0.25(0) + 0.25(32.00)</td>
+          <td class="num"><b>52.18</b></td>
+        </tr>
+        <tr>
+          <td><b>Technical</b></td>
+          <td>0.24(79)+0.14(81.8)+0.14(87)+0.12(93)+0.12(84)+0.12(91.5)+... = <b>85.49</b></td>
+          <td>Tech Programming 0.24(100) = <b>24.00</b></td>
+          <td>0.30(85.49) + 0.20(86.29) + 0.25(0) + 0.25(24.00)</td>
+          <td class="num"><b>48.91</b></td>
+        </tr>
+        <tr>
+          <td><b>Managerial</b></td>
+          <td>0.32(93)+0.26(87)+0.16(84)+0.14(93)+0.12(93) = <b>90.00</b></td>
+          <td>Comm 0.18(100) = <b>18.00</b></td>
+          <td>0.30(90.00) + 0.20(86.29) + 0.25(0) + 0.25(18.00)</td>
+          <td class="num"><b>48.76</b></td>
+        </tr>
+      </table>
+      <div class="math" style="margin-top:6px;">
+        Predicted Rubric Label = <strong>Supervisory</strong> &emsp; | &emsp;
+        Margin = 53.17 − 52.18 = <strong>0.99 points</strong>
+      </div>
+    </div>
+  </div>
+  <div class="key-callout">
+    💡 <b>Insight for Defense:</b> GWA is identical (86.29) across all rows and certifications are 0.00. Therefore, the winner is decided solely by the balance between course strengths and ticked skills!
+  </div>
+</div>
+
+<div class="page-break"></div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 3 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 3</span>
+    <h2 class="stage-title">PSU Official Grade-to-Points Conversion (Interpolation)</h2>
+  </div>
+  <div class="stage-desc">Maps Philippine university grades (1.00 = Excellent, 5.00 = Failed) into percentage points (0–100) using the official PSU Registrar grading equivalents.</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula (Piecewise-Linear Interpolation)</span>
+      <div class="math">
+        For grade g between official anchors [g_i, g_{i+1}]:<br>
+        p(g) = p_i + (g − g_i) · [ (p_{i+1} − p_i) / (g_{i+1} − g_i) ]
+      </div>
+    </div>
+
+    <div class="block source-box">
+      <span class="block-label">2. Where the Values Come From</span>
+      <div>• <b>Anchors (g_i, p_i):</b> Official Palawan State University Grading Scale Table (midpoint percentage of each band):<br>
+      &emsp; 1.00 → 99.0% | 1.25 → 96.0% | 1.50 → 93.0% | 1.75 → 90.0% | 2.00 → 87.0% | 2.25 → 84.0%<br>
+      &emsp; 2.50 → 81.0% | 2.75 → 78.0% | 3.00 → 75.5% (Passed) | 4.00 → 72.0% (Cond.) | 5.00 → 0.0% (Failed)</div>
+    </div>
+
+    <div class="block given-box">
+      <span class="block-label">3. Given Values for Student R001</span>
+      <div>• Student GWA = 2.0588 (falls strictly inside the interval [2.00, 2.25])<br>
+      • Lower anchor: g_i = 2.00, p_i = 87.0 | Upper anchor: g_{i+1} = 2.25, p_{i+1} = 84.0</div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">4. Step-by-Step Calculation</span>
+      <div class="math">
+        p(2.0588) = 87.0 + (2.0588 − 2.00) · [ (84.0 − 87.0) / (2.25 − 2.00) ]<br>
+        p(2.0588) = 87.0 + (0.0588) · [ −3.0 / 0.25 ] = 87.0 + (0.0588 × −12.0) = 87.0 − 0.7056 = <strong>86.2944 → 86.29 points</strong><br><br>
+        Discrete Course Examples:<br>
+        Grade 1.50 = <strong>93.00</strong> &emsp;|&emsp; Grade 3.00 = <strong>75.50</strong> &emsp;|&emsp; Grade 1.25 = <strong>96.00</strong> &emsp;|&emsp; Grade 2.75 = <strong>78.00</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 4 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 4</span>
+    <h2 class="stage-title">Folding 41 Courses into 10 Academic Competency Domains</h2>
+  </div>
+  <div class="stage-desc">Prevents program leakage (BSCS vs BSIT having different courses) by averaging course points into 10 shared curriculum domains.</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula</span>
+      <div class="math">
+        acad_d = (1 / |C_d|) · Σ_{c ∈ C_d} p_c &emsp; for each domain d ∈ {1..10}<br>
+        core_grade_mean = (1 / 10) · Σ_{d=1}^{10} acad_d<br>
+        core_grade_std = √ [ (1 / 10) · Σ_{d=1}^{10} (acad_d − core_grade_mean)² ]
+      </div>
+    </div>
+
+    <div class="block source-box">
+      <span class="block-label">2. Where the Values Come From</span>
+      <div>• <b>p_c:</b> Course grade points from Stage 3.<br>
+      • <b>C_d:</b> The prospectus courses mapped to domain d in <code>config.py:BSCS_COURSES</code>.</div>
+    </div>
+
+    <div class="block given-box">
+      <span class="block-label">3. Given Values for Student R001 (10 Domain Scores)</span>
+      <div>
+        1. Foundations: mean(93.0) = <b>93.00</b> &emsp;|&emsp; 2. Programming: mean(75.5, 78.0, 75.5, 87.0) = <b>79.00</b><br>
+        3. Theory &amp; Analytics: mean(75.5, 84.0, 87.0, 87.0, 75.5) = <b>81.80</b> &emsp;|&emsp; 4. Data Mgmt: mean(84.0) = <b>84.00</b><br>
+        5. Networking: mean(87.0) = <b>87.00</b> &emsp;|&emsp; 6. Security: mean(93.0) = <b>93.00</b><br>
+        7. Web Design: mean(90.0) = <b>90.00</b> &emsp;|&emsp; 8. Systems Eng: mean(78.0, 96.0) = <b>87.00</b><br>
+        9. Infrastructure: mean(93.0, 90.0) = <b>91.50</b> &emsp;|&emsp; 10. Professional Practice: mean(93.0) = <b>93.00</b>
+      </div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">4. Step-by-Step Calculation</span>
+      <div class="math">
+        Sum of 10 domains = 93.00 + 79.00 + 81.80 + 84.00 + 87.00 + 93.00 + 90.00 + 87.00 + 91.50 + 93.00 = 879.30<br>
+        core_grade_mean = 879.30 / 10 = <strong>87.93</strong><br>
+        Variance = (1/10) · [ (93-87.93)² + (79-87.93)² + ... ] = 22.8461<br>
+        core_grade_std = √22.8461 = <strong>4.78</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 5 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 5</span>
+    <h2 class="stage-title">Competency Signals &amp; Evidence Renormalization</h2>
+  </div>
+  <div class="stage-desc">Synthesizes Courses (45%), Skills (40%), and Certifications (15%) into 11 signals. Renormalizes weights when an evidence group is not applicable.</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula</span>
+      <div class="math">
+        courses_s = mean_{d ∈ s.domains} (acad_d) &emsp;|&emsp; skills_s = mean_{k ∈ s.skills} (x_k × 100) &emsp;|&emsp; certs_s = mean_{m ∈ s.certs} (cert_m × 100)<br>
+        sig_s = [ Σ_{g ∈ present} (W_g · value_g) ] / [ Σ_{g ∈ present} W_g ] &emsp; where W = {courses: 0.45, skills: 0.40, certs: 0.15}
+      </div>
+    </div>
+
+    <div class="block source-box">
+      <span class="block-label">2. Where the Values Come From</span>
+      <div>• <b>Courses:</b> Stage 4 domain points.<br>
+      • <b>Skills:</b> Survey Part IV (Q10–Q12) binary checkboxes scaled to 0 or 100.<br>
+      • <b>Certs:</b> Survey Part IV (Q8) certificate checkboxes scaled to 0 or 100.<br>
+      • <b>Weights:</b> 0.45 grades (registrar-verified) + 0.40 self-reported skills + 0.15 external certs = 1.00.</div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">3. Step-by-Step Calculation (Worked Examples)</span>
+      <div class="math">
+        <b>Case A: All 3 groups present (sig_programming)</b><br>
+        • courses = acad_programming = 79.00<br>
+        • skills = mean(tech_programming=100, tech_web_mobile_dev=0) = 50.00<br>
+        • certs = 0.00 (no programming certificate)<br>
+        sig_programming = (0.45×79.00 + 0.40×50.00 + 0.15×0.00) / (0.45 + 0.40 + 0.15)<br>
+        &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;= (35.55 + 20.00 + 0.00) / 1.00 = <strong>55.55</strong><br><br>
+
+        <b>Case B: Group missing / Renormalization (sig_systems_engineering)</b><br>
+        • courses = mean(acad_systems_engineering=87.0, acad_foundations=93.0) = 90.00<br>
+        • skills = mean(hard_project_management=0, hard_research_writing=0) = 0.00<br>
+        • certs: No certification group is defined for systems engineering (dropped from numerator and denominator)<br>
+        sig_systems_engineering = (0.45×90.00 + 0.40×0.00) / (0.45 + 0.40) = 40.50 / 0.85 = <strong>47.65</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-break"></div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 6 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 6</span>
+    <h2 class="stage-title">Holland RIASEC Vocational Archetypes</h2>
+  </div>
+  <div class="stage-desc">Aggregates competency signals into Holland's 6 vocational types to generate the 3-letter career personality profile code.</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula</span>
+      <div class="math">
+        riasec_a = (1 / |S_a|) · Σ_{s ∈ S_a} sig_s &emsp; for a ∈ {Realistic, Investigative, Artistic, Social, Enterprising, Conventional}<br>
+        Holland Code = Concat of 1st letters of top-3 archetypes ranked descending
+      </div>
+    </div>
+
+    <div class="block source-box">
+      <span class="block-label">2. Where the Values Come From</span>
+      <div>• <b>sig_s:</b> The 11 competency signal scores from Stage 5.<br>
+      • <b>S_a:</b> Theoretical mapping established in Chapter III (<code>config.py:RIASEC_MAP</code>).</div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">3. Step-by-Step Calculation for Student R001</span>
+      <table>
+        <tr><th>Archetype</th><th>Signals Averaged</th><th>Calculation</th><th style="text-align:right">Score</th><th>Rank</th></tr>
+        <tr class="highlight"><td><b>Social (S)</b></td><td>Communication &amp; Client Service</td><td>mean(72.76)</td><td class="num"><b>72.76</b></td><td>#1</td></tr>
+        <tr class="highlight"><td><b>Artistic (A)</b></td><td>Web, Interface &amp; Multimedia</td><td>mean(60.50)</td><td class="num"><b>60.50</b></td><td>#2</td></tr>
+        <tr class="highlight"><td><b>Investigative (I)</b></td><td>Theory (56.81), Programming (55.55), Security (40.50)</td><td>(56.81 + 55.55 + 40.50) / 3</td><td class="num"><b>50.95</b></td><td>#3</td></tr>
+        <tr><td>Conventional (C)</td><td>Documentation (41.85), Data Management (57.80)</td><td>(41.85 + 57.80) / 2</td><td class="num">49.83</td><td>#4</td></tr>
+        <tr><td>Realistic (R)</td><td>Networking (39.15), Infrastructure (48.44)</td><td>(39.15 + 48.44) / 2</td><td class="num">43.80</td><td>#5</td></tr>
+        <tr><td>Enterprising (E)</td><td>Leadership &amp; Project Management</td><td>mean(41.85)</td><td class="num">41.85</td><td>#6</td></tr>
+      </table>
+      <div class="math" style="margin-top:6px;">
+        Resulting Top 3 Archetypes: Social, Artistic, Investigative → <strong>Holland Code = SAI</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 7 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 7</span>
+    <h2 class="stage-title">Expectancy-Value Theory (EVT Motivation)</h2>
+  </div>
+  <div class="stage-desc">Operationalizes Eccles &amp; Wigfield (2002): Expectancy (Can I do this?) × Value (Is it worth it to me?).</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula</span>
+      <div class="math">
+        E = 0.50 · gwa_points + 0.50 · core_grade_mean<br>
+        V = 0.50 · S + 0.30 · C + 0.20 · T &emsp; where S = (Σ x_k / 15)×100, C = (certs / 8)×100, T = (types / 5)×100<br>
+        Motivation = (E · V) / 100
+      </div>
+    </div>
+
+    <div class="block source-box">
+      <span class="block-label">2. Where the Values Come From</span>
+      <div>• <b>E:</b> Academic capability from Stage 3 (gwa_points = 86.29) and Stage 4 (core_grade_mean = 87.93).<br>
+      • <b>S:</b> Survey Part IV (Q10–Q12) — 15 skill checkboxes.<br>
+      • <b>C &amp; T:</b> Survey Part IV (Q8 certification domains, Q9 credential types). Max denominators are 8 and 5.</div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">3. Step-by-Step Calculation for Student R001</span>
+      <div class="math">
+        <b>1. Expectancy (E):</b><br>
+        E = 0.50 × 86.29 + 0.50 × 87.93 = 43.145 + 43.965 = <strong>87.11</strong><br><br>
+        <b>2. Subjective Task Value (V):</b><br>
+        • S (Skills ticked) = (5 / 15) × 100 = 33.33%<br>
+        • C (Cert domains) = (0 / 8) × 100 = 0.00%<br>
+        • T (Cert types)   = (0 / 5) × 100 = 0.00%<br>
+        V = 0.50(33.33) + 0.30(0.00) + 0.20(0.00) = <strong>16.67</strong><br><br>
+        <b>3. Composite Motivation:</b><br>
+        Motivation = (87.11 × 16.67) / 100 = 1452.12 / 100 = <strong>14.52</strong>
+      </div>
+    </div>
+  </div>
+  <div class="key-callout">
+    ⚠️ <b>Multiplicative Collapse:</b> Because Motivation is a <i>product</i> (E × V), a low Value score collapses the overall motivation even if grades are high (87.11 × 16.67% → 14.52).
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 8 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 8</span>
+    <h2 class="stage-title">XGBoost Ensemble Prediction &amp; Softmax</h2>
+  </div>
+  <div class="stage-desc">Passes 68 engineered features through 400 gradient boosted decision trees and normalizes raw margins into probabilities.</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula</span>
+      <div class="math">
+        margin_c(x) = Σ_{k=1}^{400} f_{k,c}(x) &emsp; [Sum of leaf outputs across all trees]<br>
+        P(c | x) = exp(margin_c) / [ Σ_{j} exp(margin_j) ] &emsp; [Softmax Normalization]<br>
+        prediction = argmax_c P(c | x) &emsp;|&emsp; confidence = max_c P(c | x)
+      </div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">2. Step-by-Step Calculation for Student R001</span>
+      <table>
+        <tr><th>Work Category (c)</th><th style="text-align:right">Raw Margin (Log-odds)</th><th style="text-align:right">exp(margin)</th><th>Softmax Division</th><th style="text-align:right">Probability</th></tr>
+        <tr><td>Clerical</td><td class="num">−2.0056</td><td class="num">e^(−2.0056) = 0.1346</td><td class="num">0.1346 / 2.8033</td><td class="num">4.80%</td></tr>
+        <tr><td>Managerial</td><td class="num">−2.6875</td><td class="num">e^(−2.6875) = 0.0681</td><td class="num">0.0681 / 2.8033</td><td class="num">2.43%</td></tr>
+        <tr class="highlight"><td><b>Supervisory</b></td><td class="num"><b>+0.9268</b></td><td class="num">e^(+0.9268) = <b>2.5265</b></td><td class="num">2.5265 / 2.8033</td><td class="num"><b>90.13% (Winner)</b></td></tr>
+        <tr><td>Technical</td><td class="num">−2.6019</td><td class="num">e^(−2.6019) = 0.0741</td><td class="num">0.0741 / 2.8033</td><td class="num">2.64%</td></tr>
+        <tr><td><b>Sum (Denominator)</b></td><td class="num">—</td><td class="num"><b>Σ = 2.8033</b></td><td class="num">—</td><td class="num">100.00%</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="page-break"></div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 9 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 9</span>
+    <h2 class="stage-title">SHAP Local Explainability &amp; Additivity Verification</h2>
+  </div>
+  <div class="stage-desc">Computes Shapley values (φ) for each feature and verifies the mathematical additivity property (Lundberg &amp; Lee, 2017).</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula (Additivity Property)</span>
+      <div class="math">
+        base_c + Σ_{j=1}^{68} φ_{j,c} = margin_c(x)
+      </div>
+    </div>
+
+    <div class="block source-box">
+      <span class="block-label">2. Where the Values Come From</span>
+      <div>• <b>base_c (+0.2310):</b> Base value (cohort-wide average raw margin for Supervisory).<br>
+      • <b>φ_{j,c}:</b> Marginal feature contributions in log-odds produced by <code>shap.TreeExplainer</code>.</div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">3. Step-by-Step Calculation for Student R001</span>
+      <div class="math">
+        • Sum of 26 features pushing <b>TOWARD</b> Supervisory: +2.3465 (Top: Algorithmic Thinking +0.66, Programming +0.35)<br>
+        • Sum of 20 features pushing <b>AWAY</b> from Supervisory: −1.6506 (Top: Leadership signal −0.46, Project Mgmt −0.38)<br>
+        • Net SHAP sum = +2.3465 − 1.6506 = <strong>+0.6959</strong><br><br>
+        <b>Verification:</b><br>
+        base_Supervisory (+0.2310) + Net SHAP (+0.6959) = <strong>+0.9269 ≈ +0.9268</strong> &emsp; ✓ Exact match to model margin!
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 10 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 10</span>
+    <h2 class="stage-title">CHED CMO No. 25 Degree Alignment</h2>
+  </div>
+  <div class="stage-desc">Scores student competency signals against official BSCS and BSIT program outcome standards to verify degree alignment.</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula</span>
+      <div class="math">
+        align(prog) = [ Σ_s W_{prog,s} · sig_s ] / [ Σ_s W_{prog,s} ] &emsp; [Clipped to 0–100]<br>
+        aligned = ( argmax_{prog} align(prog) == enrolled_program )
+      </div>
+    </div>
+
+    <div class="block source-box">
+      <span class="block-label">2. Where the Values Come From</span>
+      <div>• <b>W_BSCS:</b> programming .26, theory .24, systems_eng .16, data_mgmt .10, web_design .08, security .06, networking .05, infrastructure .05<br>
+      • <b>W_BSIT:</b> networking .22, infrastructure .20, security .16, data_mgmt .14, web_design .12, systems_eng .10, programming .06<br>
+      • <b>sig_s:</b> Competency signals from Stage 5.</div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">3. Step-by-Step Calculation for Student R001</span>
+      <div class="math">
+        <b>BSCS Alignment:</b><br>
+        align(BSCS) = 0.26(55.55) + 0.24(56.81) + 0.16(47.65) + 0.10(57.80) + 0.08(60.50) + 0.06(40.50) + 0.05(39.15) + 0.05(48.44)<br>
+        &emsp;&emsp;&emsp;&emsp;&emsp;= 14.443 + 13.634 + 7.624 + 5.780 + 4.840 + 2.430 + 1.958 + 2.422 = <strong>53.13%</strong><br><br>
+        <b>BSIT Alignment:</b><br>
+        align(BSIT) = 0.22(39.15) + 0.20(48.44) + 0.16(40.50) + 0.14(57.80) + 0.12(60.50) + 0.10(47.65) + 0.06(55.55)<br>
+        &emsp;&emsp;&emsp;&emsp;&emsp;= 8.613 + 9.688 + 6.480 + 8.092 + 7.260 + 4.765 + 3.333 = <strong>48.23%</strong><br><br>
+        <b>Verdict:</b> BSCS (53.13%) &gt; BSIT (48.23%). Enrolled in BSCS → <strong>Correctly Aligned ("Moderately Aligned" band, 45–59%)</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 11 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 11</span>
+    <h2 class="stage-title">Career Track Matching (75% Competency / 25% Model)</h2>
+  </div>
+  <div class="stage-desc">Ranks 16 illustrative career roles by blending objective competency fit (75%) with XGBoost category probability (25%).</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula</span>
+      <div class="math">
+        fit_k = Σ_s W_{k,s} · sig_s<br>
+        match_k = 0.75 · fit_k + 0.25 · [ 100 · P( category_k | x ) ]
+      </div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">2. Step-by-Step Calculation for Student R001</span>
+      <table>
+        <tr><th>Rank &amp; Track</th><th>Parent Category</th><th>Competency Fit Calculation (75%)</th><th>Model Prob (25%)</th><th style="text-align:right">Blended Match</th></tr>
+        <tr class="highlight">
+          <td><b>1. Technical Project Coordinator</b></td>
+          <td>Supervisory</td>
+          <td>0.34(41.85)+0.24(72.76)+0.20(47.65)+0.14(41.85)+0.08(57.80) = <b>51.70%</b></td>
+          <td>90.13%</td>
+          <td class="num">0.75(51.70) + 0.25(90.13) = <b>61.3%</b></td>
+        </tr>
+        <tr>
+          <td><b>2. IT Team Lead / Systems Sup.</b></td>
+          <td>Supervisory</td>
+          <td>fit = 48.80%</td>
+          <td>90.13%</td>
+          <td class="num">0.75(48.80) + 0.25(90.13) = <b>59.2%</b></td>
+        </tr>
+        <tr>
+          <td><b>3. Web Developer</b></td>
+          <td>Technical</td>
+          <td>fit = <b>58.30%</b> (Highest raw fit of all 16 tracks!)</td>
+          <td>2.64%</td>
+          <td class="num">0.75(58.30) + 0.25(2.64) = <b>44.4%</b></td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- STAGE 12 -->
+<!-- ========================================================================= -->
+<div class="stage-card">
+  <div class="stage-header">
+    <span class="stage-pill">Stage 12</span>
+    <h2 class="stage-title">Skill Gap Shortfall &amp; Actionable Recommendations</h2>
+  </div>
+  <div class="stage-desc">Computes shortfall distance against the 75.0 target benchmark and triggers targeted certification advice when shortfall exceeds 6.0.</div>
+
+  <div class="block-grid">
+    <div class="block formula-box">
+      <span class="block-label">1. Formula</span>
+      <div class="math">
+        For top track k, where W_{k,s} ≥ 0.08 and sig_s &lt; 75.0:<br>
+        shortfall_s = ( 75.0 − sig_s ) · W_{k,s}<br>
+        Action Rule: If shortfall_{(1)} &gt; 6.0, lead actions with "Pursue: " + track.certifications[0]
+      </div>
+    </div>
+
+    <div class="block calc-box">
+      <span class="block-label">2. Step-by-Step Calculation for Top Track (Technical Project Coordinator)</span>
+      <table>
+        <tr><th>Required Competency Signal</th><th style="text-align:right">Current Score</th><th style="text-align:right">Role Weight</th><th>Formula: (75.0 − Current) × Weight</th><th style="text-align:right">Shortfall</th></tr>
+        <tr class="highlight"><td><b>Leadership &amp; Project Management</b></td><td class="num">41.85</td><td class="num">0.340</td><td>(75.0 − 41.85) × 0.340 = 33.15 × 0.340</td><td class="num"><b>11.27</b> (Top Gap)</td></tr>
+        <tr><td>Systems Analysis &amp; Engineering</td><td class="num">47.65</td><td class="num">0.200</td><td>(75.0 − 47.65) × 0.200 = 27.35 × 0.200</td><td class="num">5.47</td></tr>
+        <tr><td>Documentation &amp; Office Operations</td><td class="num">41.85</td><td class="num">0.140</td><td>(75.0 − 41.85) × 0.140 = 33.15 × 0.140</td><td class="num">4.64</td></tr>
+        <tr><td>Data &amp; Database Management</td><td class="num">57.80</td><td class="num">0.080</td><td>(75.0 − 57.80) × 0.080 = 17.20 × 0.080</td><td class="num">1.38</td></tr>
+        <tr><td>Communication &amp; Client Service</td><td class="num">72.76</td><td class="num">0.240</td><td>(75.0 − 72.76) × 0.240 = 2.24 × 0.240</td><td class="num">0.54</td></tr>
+      </table>
+      <div class="math" style="margin-top:6px;">
+        Since top shortfall (11.27) &gt; 6.0 and track lists certifications → <strong>Action: "Pursue: Project Management Seminar"</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
