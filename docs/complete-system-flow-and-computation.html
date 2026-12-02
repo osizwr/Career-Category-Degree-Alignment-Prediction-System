@@ -1,0 +1,210 @@
+<!doctype html>
+<!--
+  Source for docs/complete-system-flow-and-computation.html (4-Class System)
+  Open in Chrome/Edge and Print -> Save as PDF, or run headless Chrome --print-to-pdf.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Complete System Flow, ML Pipeline, and Computations (4-Class) — PSU Career System</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  :root{
+    --ink:#1a1a1a; --muted:#595959; --rule:#d8d8d8;
+    --code-bg:#f6f6f4; --code-br:#b4b4ae;
+    --form-bg:#eef2fb; --form-br:#4a63a8; --form-ink:#22305c;
+    --num-bg:#f3f6f3; --num-br:#5d8060;
+    --warn-bg:#fdf6e6; --warn-br:#c99a28;
+    --accent:#1f3a6e;
+  }
+  html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body{ font-family:"Charter","Georgia","Times New Roman",serif; font-size:10pt; line-height:1.52; color:var(--ink); margin:0; }
+  p{ margin:.5em 0; text-align:justify; hyphens:auto; }
+  ul, ol{ margin:.45em 0 .6em 1.25em; padding:0; }
+  li{ margin:.25em 0; }
+  .title-block{ border-bottom:2.5px solid var(--accent); padding-bottom:14px; margin-bottom:18px; }
+  .eyebrow{ font-family:"Helvetica Neue",Arial,sans-serif; font-size:7.6pt; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 6px; }
+  h1{ font-family:"Helvetica Neue",Arial,sans-serif; font-size:20pt; line-height:1.18; margin:0 0 8px; letter-spacing:-.015em; color:var(--accent); }
+  .subtitle{ font-size:9.8pt; color:var(--muted); margin:0; font-style:italic; text-align:left; }
+  .meta{ font-family:"Helvetica Neue",Arial,sans-serif; font-size:8.1pt; color:var(--muted); margin-top:8px; }
+  h2{ font-family:"Helvetica Neue",Arial,sans-serif; font-size:12.5pt; letter-spacing:-.01em; margin:22px 0 6px; padding-top:8px; border-top:1.5px solid var(--accent); break-after:avoid; page-break-after:avoid; color:var(--accent); }
+  h2 .n{ display:inline-block; background:var(--accent); color:#fff; font-size:8pt; padding:1.5px 7px; border-radius:3px; margin-right:8px; vertical-align:2px; letter-spacing:.04em; }
+  h3{ font-family:"Helvetica Neue",Arial,sans-serif; font-size:10pt; margin:14px 0 4px; break-after:avoid; page-break-after:avoid; color:#22305c; }
+  h4{ font-family:"Helvetica Neue",Arial,sans-serif; font-size:9.2pt; margin:10px 0 3px; break-after:avoid; page-break-after:avoid; color:#333; }
+  pre{ font-family:"SF Mono","Menlo","Consolas",monospace; font-size:8pt; line-height:1.42; margin:7px 0 9px; padding:8px 11px; white-space:pre-wrap; overflow-wrap:break-word; break-inside:avoid; page-break-inside:avoid; }
+  code{ font-family:"SF Mono","Menlo","Consolas",monospace; font-size:8.4pt; background:var(--code-bg); padding:.5px 3px; border-radius:2px; }
+  pre.code{ background:var(--code-bg); border-left:2.5px solid var(--code-br); }
+  pre.formula{ background:var(--form-bg); border-left:2.5px solid var(--form-br); color:var(--form-ink); font-size:8.2pt; }
+  pre.numbers{ background:var(--num-bg); border-left:2.5px solid var(--num-br); }
+  .tag{ font-family:"Helvetica Neue",Arial,sans-serif; font-size:6.8pt; letter-spacing:.12em; text-transform:uppercase; font-weight:700; display:block; margin-bottom:4px; }
+  .tag.c{ color:#6a6a62; } .tag.f{ color:var(--form-br); } .tag.n{ color:#4a6b4d; }
+  .note{ background:var(--warn-bg); border-left:2.5px solid var(--warn-br); padding:8px 11px; margin:9px 0; font-size:9.3pt; break-inside:avoid; page-break-inside:avoid; }
+  .note .tag{ color:#9a7417; }
+  .info{ background:var(--form-bg); border-left:2.5px solid var(--form-br); padding:8px 11px; margin:9px 0; font-size:9.3pt; break-inside:avoid; page-break-inside:avoid; }
+  .info .tag{ color:var(--form-br); }
+  table{ border-collapse:collapse; width:100%; font-size:8.3pt; margin:7px 0 10px; break-inside:avoid; page-break-inside:avoid; }
+  th{ font-family:"Helvetica Neue",Arial,sans-serif; font-size:7.6pt; text-align:left; border-bottom:1.2px solid #777; padding:4px 6px 3px; color:#222; background:#f8f9fb; }
+  td{ border-bottom:.6px solid #e2e2e2; padding:3.5px 6px; vertical-align:top; }
+  td.num, th.num{ font-family:"SF Mono","Menlo","Consolas",monospace; font-size:8pt; text-align:right; }
+  td.ctr, th.ctr{ text-align:center; }
+  .diagram-box{ margin:10px 0 12px; padding:8px; border:1px solid #d8dee9; background:#fbfcfe; border-radius:4px; break-inside:avoid; page-break-inside:avoid; }
+  .diagram-title{ font-family:"Helvetica Neue",Arial,sans-serif; font-size:8pt; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; margin-bottom:5px; }
+  svg{ width:100%; height:auto; display:block; }
+  .page-break{ break-before:page; page-break-before:always; }
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <p class="eyebrow">Palawan State University &middot; College of Sciences</p>
+  <h1>Complete System Flow, ML Pipeline, and Mathematical Computation Guide</h1>
+  <p class="subtitle">An Explainable Career Category Recommendation System for Computer Science and
+  Information Technology Graduating Students Using Ensemble and Baseline Classifiers</p>
+  <p class="meta">4-Class System (Clerical, Managerial, Supervisory, Technical) &middot; Phase 1 (Data Prep, Training &amp; Testing) &rarr; Phase 2 (User POV &amp; TEST001 Walkthrough) &rarr; Defense Q&amp;A</p>
+</div>
+
+<div class="info">
+  <span class="tag">Verified Against Live 4-Class System</span>
+  Cohort: <b>108 students</b> (104 in <code>data/final-model.csv</code> + 4 in <code>data/new-entered-data.csv</code>) across all <b>4 categories</b>: Technical (40), Clerical (35), Supervisory (25), Managerial (8). Every metric, confusion matrix cell, Softmax probability, and SHAP value below matches the actual trained model in <code>outputs/models/xgboost.joblib</code>.
+</div>
+
+<h2><span class="n">OVERVIEW</span>Overall System Architecture</h2>
+<table>
+  <thead><tr><th style="width:28%">File / Path</th><th>Responsibility</th></tr></thead>
+  <tbody>
+    <tr><td><code>main.py</code> &amp; <code>career_system/cli.py</code></td><td>Entry point and CLI router (<code>profile</code>, <code>train</code>, <code>explain</code>, <code>recommend</code>, <code>ui</code>, <code>predict</code>, <code>batch</code>, <code>ablation</code>, <code>tune</code>, <code>run-all</code>).</td></tr>
+    <tr><td><code>career_system/config.py</code></td><td>PSU grading scale (<code>grade_to_points</code>), 9 <code>ACADEMIC_DOMAINS</code>, 23 BSCS / 25 BSIT courses, <code>CERT_KEYWORDS</code>, 21 skills, 11 <code>SIGNALS</code>, <code>RIASEC_MAP</code>, <code>WORK_CATEGORY_PROFILES</code>, 16 <code>CAREER_TRACKS</code>, <code>PALAWAN_EMPLOYERS</code>, <code>DISCIPLINE_PROFILES</code>.</td></tr>
+    <tr><td><code>scripts/clean_real_data.py</code> &amp; <code>build_model_dataset.py</code></td><td>Offline survey cleaning (<code>final-data.csv</code> &rarr; <code>final-data-clean.csv</code>) and initial dataset builder (+ Chapter IV rubric).</td></tr>
+    <tr><td><code>career_system/labelling.py</code></td><td>Chapter IV 30/20/25/25 scoring rubric (<code>rubric_scores</code>, <code>assign_work_categories</code>).</td></tr>
+    <tr><td><code>career_system/features.py</code></td><td>Raw schema validator (<code>validate_raw_frame</code>) and feature engineering (<code>build_features</code>: 88 raw cols &rarr; 74 features).</td></tr>
+    <tr><td><code>career_system/models.py</code> &amp; <code>benchmark.py</code></td><td><code>ZeroRClassifier</code>, <code>AdaptiveSMOTE</code>, leakage-safe <code>ImbPipeline</code>s, 70/30 split, 5-Fold CV, McNemar test, and <code>.joblib</code> saving.</td></tr>
+    <tr><td><code>career_system/explain.py</code> &amp; <code>alignment.py</code></td><td>SHAP <code>TreeExplainer</code> + prose narration; rule-based BSCS/BSIT alignment, career-track matching, skill gaps, and Palawan employers.</td></tr>
+    <tr><td><code>career_system/recommender.py</code>, <code>gui.py</code>, <code>interactive.py</code>, <code>profiling.py</code></td><td><code>CareerRecommender</code>, Tkinter GUI (<code>ui</code>), terminal questionnaire (<code>predict</code>), consent saving (<code>new-entered-data.csv</code>), and SOP 1 cohort profiling.</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="n">PHASE 1</span>Data Preparation, Model Training, and Testing</h2>
+<h3>1.1 Dataset Loading &amp; 4-Class Filtering</h3>
+<p>At runtime, the system reads CSVs (not <code>.xlsx</code> directly). <code>cli.load_dataset()</code> loads <code>data/final-model.csv</code> (104 survey students) + <code>data/new-entered-data.csv</code> (<code>U001</code>&ndash;<code>U004</code>) = <b>108 rows &times; 88 raw columns</b>. With 7 borderline leadership profiles manually coded as <code>Managerial</code> (<code>R073, R030, R100, R048, R050, R072, R071</code> alongside <code>R016</code>), all 4 classes satisfy <code>MIN_CLASS_MEMBERS = 3</code>, so <b>zero rows are dropped</b>.</p>
+
+<h3>1.2 How Broad Work Categories Get Their Values</h3>
+<ul>
+  <li><b>Phase 1 (Chapter IV Rubric &amp; Manual Coding):</b> Each candidate category <i>c</i> is scored with <code>0.30*CoreCourses(c) + 0.20*GWA_points + 0.25*Certs(c) + 0.25*Skills(c)</code> using <code>WORK_CATEGORY_PROFILES</code> below, refined by manual coding for borderline profiles.</li>
+  <li><b>Phase 2 (ML Softmax Probabilities):</b> The trained 4-class <code>XGBClassifier</code> outputs 4 raw margins and converts them via Softmax into <code>[Clerical, Managerial, Supervisory, Technical]</code> probabilities shown in <code>gui.py</code> (<i>"All categories"</i>), <code>predict</code>, <code>recommend</code>, and <code>cohort_recommendations.csv</code>.</li>
+</ul>
+
+<table>
+  <thead><tr><th style="width:13%">Category</th><th style="width:31%">Academic Domains (30%)</th><th style="width:26%">Certifications (25%)</th><th style="width:30%">Skill Checkboxes (25%)</th></tr></thead>
+  <tbody>
+    <tr><td><b>Technical</b></td><td><code>programming</code> (.24), <code>theory_analytics</code> (.14), <code>networking</code> (.14), <code>security</code> (.12), <code>data_management</code> (.12), <code>infrastructure_support</code> (.12), <code>web_design</code> (.08), <code>systems_engineering</code> (.04)</td><td><code>programming</code> (.22), <code>networking</code> (.20), <code>security</code> (.18), <code>database</code> (.16), <code>web_cloud</code> (.14), <code>data_analytics</code> (.10)</td><td><code>tech_programming</code> (.22), <code>tech_networking</code> (.14), <code>tech_it_support</code> (.11), <code>soft_problem_solving</code> (.11), <code>tech_security_practices</code> (.10), <code>tech_web_dev</code> (.09), <code>tech_database_design</code> (.08), <code>tech_sql</code> (.08), <code>tech_mobile_dev</code> (.07)</td></tr>
+    <tr><td><b>Clerical</b></td><td><code>foundations</code> (.31), <code>data_management</code> (.29), <code>web_design</code> (.19), <code>infrastructure_support</code> (.12), <code>systems_engineering</code> (.09)</td><td><code>office_productivity</code> (.46), <code>database</code> (.26), <code>data_analytics</code> (.16), <code>networking</code> (.12)</td><td><code>hard_research_writing</code> (.20), <code>tech_it_support</code> (.18), <code>hard_spreadsheets</code> (.15), <code>hard_documents</code> (.15), <code>soft_teamwork</code> (.14), <code>soft_written_communication</code> (.10), <code>soft_presenting</code> (.08)</td></tr>
+    <tr><td><b>Supervisory</b></td><td><code>systems_engineering</code> (.31), <code>infrastructure_support</code> (.23), <code>networking</code> (.20), <code>data_management</code> (.14), <code>foundations</code> (.12)</td><td><code>leadership_management</code> (.44), <code>networking</code> (.20), <code>security</code> (.18), <code>office_productivity</code> (.18)</td><td><code>hard_project_management</code> (.26), <code>soft_leadership</code> (.24), <code>soft_teamwork</code> (.18), <code>soft_adaptability</code> (.14), <code>soft_presenting</code> (.10), <code>soft_written_communication</code> (.08)</td></tr>
+    <tr><td><b>Managerial</b></td><td><code>systems_engineering</code> (.38), <code>data_management</code> (.24), <code>foundations</code> (.21), <code>security</code> (.17)</td><td><code>leadership_management</code> (.46), <code>office_productivity</code> (.22), <code>data_analytics</code> (.18), <code>security</code> (.14)</td><td><code>soft_leadership</code> (.26), <code>hard_project_management</code> (.22), <code>hard_research_writing</code> (.18), <code>soft_adaptability</code> (.16), <code>soft_presenting</code> (.10), <code>soft_written_communication</code> (.08)</td></tr>
+  </tbody>
+</table>
+
+<h3>1.3 Feature Engineering (88 Raw Cols &rarr; 74 Model Features)</h3>
+<div class="note">
+  <span class="tag">Code vs. Textbook Formula Discrepancy &mdash; grade_to_points()</span>
+  <code>p = ((5.00 - g) / 4.00) &times; 100</code> gives 75.0 for 2.00, which is <b>NOT</b> what the code executes. <code>config.grade_to_points()</code> uses piecewise linear interpolation (<code>np.interp</code>) over PSU midpoints (<code>1.00&rarr;99.0, 1.50&rarr;93.0, 1.75&rarr;90.0, 2.00&rarr;87.0, 2.25&rarr;84.0, 3.00&rarr;75.5, 4.00&rarr;72.0, 5.00&rarr;0.0</code>).
+</div>
+
+<pre class="formula"><span class="tag f">Core Feature Formulas</span>Domains (9):  acad_d = mean(p(g_c))  [CS Electives 1-2, IT Electives 1-3, Social &amp; Prof Issues have NO domain]
+Stats:        core_grade_mean = mean(acad_d),   core_grade_std = sqrt(mean((acad_d - mean)^2)) [ddof=0]
+Signals (11): sig_s = sum_{avail}(w_g * part_g) / sum_{avail}(w_g)   [courses=0.45, skills=0.40, certs=0.15]
+RIASEC (6):   R=mean(networking, infra) | I=mean(theory, prog, security) | A=web_design | S=comm | E=leadership | C=mean(docs, data)
+EVT (3):      E = 0.5*gwa_pts + 0.5*core_mean;  V = 0.50*(mean_skills*100) + 0.30*(cert_cnt/8*100) + 0.20*(type_cnt/6*100);  Mot = E*V/100</pre>
+
+<h3>1.4 Training, Testing &amp; Observed 4-Class Evaluation (75 Train / 33 Test)</h3>
+<p><code>LabelEncoder</code> encodes <code>Clerical=0, Managerial=1, Supervisory=2, Technical=3</code>. Stratified 70/30 split gives <b>75 train</b> (24 C, 6 M, 17 S, 28 T) and <b>33 hold-out test</b> (11 C, 2 M, 8 S, 12 T). <code>SimpleImputer(median)</code>, <code>StandardScaler</code> (LogReg only), and <code>AdaptiveSMOTE</code> (<code>k = min(5, n_min - 1)</code>) run strictly inside <code>ImbPipeline</code> during 5-Fold CV and final fit.</p>
+
+<table>
+  <thead><tr><th>Model</th><th class="num">Hold-out Acc</th><th class="num">Prec (macro)</th><th class="num">Rec (macro)</th><th class="num">F1 (macro)</th><th class="num">F1 (weighted)</th><th class="num">5-Fold CV Acc</th><th class="num">Gain vs ZeroR</th></tr></thead>
+  <tbody>
+    <tr><td>ZeroR</td><td class="num">0.3636</td><td class="num">0.0909</td><td class="num">0.2500</td><td class="num">0.1333</td><td class="num">0.1939</td><td class="num">0.3733 &plusmn; 0.0327</td><td class="num">&mdash;</td></tr>
+    <tr><td><b>Logistic Regression</b></td><td class="num"><b>0.8788</b></td><td class="num"><b>0.9143</b></td><td class="num"><b>0.8068</b></td><td class="num"><b>0.8302</b></td><td class="num"><b>0.8723</b></td><td class="num"><b>0.7867 &plusmn; 0.0499</b></td><td class="num"><b>+51.52 pp</b></td></tr>
+    <tr><td>XGBoost</td><td class="num">0.7273</td><td class="num">0.7973</td><td class="num">0.6799</td><td class="num">0.7099</td><td class="num">0.7274</td><td class="num">0.6933 &plusmn; 0.0533</td><td class="num">+36.36 pp</td></tr>
+  </tbody>
+</table>
+
+<pre class="numbers"><span class="tag n">Observed 4x4 XGBoost Confusion Matrix (n = 33) &amp; McNemar Test</span>Actual \ Pred     Clerical  Managerial  Supervisory  Technical  | Prec    Rec     F1
+Clerical             7          0           1            3      | 0.8750  0.6364  0.7368
+Managerial           0          1           1            0      | 1.0000  0.5000  0.6667
+Supervisory          1          0           6            1      | 0.6000  0.7500  0.6667
+Technical            0          0           2           10      | 0.7143  0.8333  0.7692
+
+Accuracy = (7+1+6+10)/33 = 24/33 = 72.73% | Macro F1 = 0.7099 | Weighted F1 = 0.7274
+McNemar: XGB vs ZeroR (14 vs 2, p=0.00418, sig.) | XGB vs LogReg (0 vs 5, p=0.06250, not sig.)</pre>
+
+<h2 class="page-break"><span class="n">PHASE 2</span>User Perspective (Input &rarr; Output) &amp; TEST001 Walkthrough</h2>
+<p>When a student opens <code>python main.py ui</code> or <code>predict</code>, the app <b>does not retrain</b>. It validates answers via <code>validate_raw_frame()</code>, computes the same 74 features via <code>build_features()</code>, slices <code>feature_names</code>, loads <code>outputs/models/xgboost.joblib</code>, imputes missing values with training medians, bypasses SMOTE, and outputs 4-class Softmax probabilities, SHAP, degree alignment, career tracks, skill gaps, and Palawan employers.</p>
+
+<pre class="numbers"><span class="tag n">Verified TEST001 Walkthrough on Updated 4-Class XGBoost Model</span>Input : BSCS | GWA=2.00 | Prog1=1.75, Prog2=2.00, DSA=1.50, Net=2.25, InfoMgmt=2.00 (18 blank)
+[H]   : Certs = Python + CCNA (C,W) | Tech(5) | Hard(3: data, ui, pm) | Soft(4: pres, team, prob, adapt)
+
+1. Grade Points &amp; Domains:
+   gwa=87.0; acad_programming=90.0, acad_theory_analytics=93.0, acad_data_management=87.0, acad_networking=84.0
+   core_grade_mean = 88.5, core_grade_std = 3.3541 | Missing 5 domains imputed: 87.0 (systems=85.0, infra=90.0)
+2. Signals, RIASEC &amp; EVT:
+   sig_networking=92.80, sig_programming=82.17, sig_theory=81.85, sig_data=79.15, sig_comm=60.00, ...
+   All 6 RIASEC: I=73.94, R=71.40, S=60.00, C=39.58, A=36.36, E=36.36  -&gt; Code "IRS"
+   EVT: E=87.75, V=42.7381, evt_motivation=37.5027
+3. 4-Class XGBoost Margins -&gt; Softmax:
+   Margins = [-3.5088 (C), -3.1282 (M), +0.9185 (S), +2.5356 (T)]  | Sum exp = 15.2032
+   Probs   : Technical 83.04% (Winner), Supervisory 16.48%, Managerial 0.29%, Clerical 0.20%
+4. SHAP Additivity (Technical):
+   Base = 0.1888 + Sum(74 SHAP) = +2.3468 --&gt; 2.5356 (exact margin!)
+   Top +: sig_programming (+0.9682), sig_documentation_clerical=0 (+0.2963), has_certification (+0.2685)
+5. Alignment, Tracks &amp; Gaps:
+   Degree Alignment: BSCS = 70.44%, BSIT = 65.04%
+   Top Track: Data Analyst (Technical, Fit=71.3%) -&gt; 0.75(71.3) + 0.25(83.04) = 74.2%
+   Skill Gaps: Documentation &amp; Office Operations = 6.00; Systems Analysis &amp; Engineering = 2.50</pre>
+
+<div class="diagram-box">
+  <div class="diagram-title">Combined End-to-End Architecture (4-Class Phase 1 Training &rarr; Phase 2 Live Prediction)</div>
+  <svg viewBox="0 0 920 175" xmlns="http://www.w3.org/2000/svg" style="font-family:'Helvetica Neue',Arial,sans-serif;">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f3a6e"/></marker></defs>
+    <rect x="10" y="12" width="160" height="40" rx="5" fill="#f6f6f4" stroke="#999"/>
+    <text x="90" y="29" text-anchor="middle" font-size="9" font-weight="700">final-model.csv + new-entered</text>
+    <text x="90" y="42" text-anchor="middle" font-size="7.8" fill="#555">108 rows, all 4 classes</text>
+    <line x1="170" y1="32" x2="205" y2="32" stroke="#1f3a6e" stroke-width="1.5" marker-end="url(#arr)"/>
+    <rect x="207" y="12" width="150" height="40" rx="5" fill="#eef2fb" stroke="#4a63a8"/>
+    <text x="282" y="29" text-anchor="middle" font-size="9" font-weight="700" fill="#1f3a6e">build_features()</text>
+    <text x="282" y="42" text-anchor="middle" font-size="7.8" fill="#334">74 engineered features</text>
+    <line x1="357" y1="32" x2="392" y2="32" stroke="#1f3a6e" stroke-width="1.5" marker-end="url(#arr)"/>
+    <rect x="394" y="12" width="210" height="40" rx="5" fill="#eef2fb" stroke="#4a63a8"/>
+    <text x="499" y="29" text-anchor="middle" font-size="9" font-weight="700" fill="#1f3a6e">70/30 Split, 5-Fold CV, SMOTE</text>
+    <text x="499" y="42" text-anchor="middle" font-size="7.8" fill="#334">ZeroR, LogReg, XGBoost (4 classes)</text>
+    <line x1="604" y1="32" x2="644" y2="32" stroke="#1f3a6e" stroke-width="1.5" marker-end="url(#arr)"/>
+    <rect x="646" y="10" width="256" height="44" rx="5" fill="#fdf6e6" stroke="#c99a28"/>
+    <text x="774" y="28" text-anchor="middle" font-size="9" font-weight="700" fill="#7c5b10">outputs/models/xgboost.joblib</text>
+    <text x="774" y="42" text-anchor="middle" font-size="7.8" fill="#7c5b10">+ label_encoder.joblib (4 classes)</text>
+    <path d="M 774 54 L 774 84 L 500 84 L 500 108" fill="none" stroke="#c99a28" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+    <text x="640" y="79" text-anchor="middle" font-size="7.8" font-weight="700" fill="#9a7417">Loaded at startup (NO retraining per user)</text>
+    <rect x="10" y="110" width="160" height="44" rx="5" fill="#f3f6f3" stroke="#5d8060"/>
+    <text x="90" y="128" text-anchor="middle" font-size="9" font-weight="700" fill="#2d4f30">Student Questionnaire</text>
+    <text x="90" y="142" text-anchor="middle" font-size="7.8" fill="#3b5e3e">gui.py / interactive.py</text>
+    <line x1="170" y1="132" x2="205" y2="132" stroke="#1f3a6e" stroke-width="1.5" marker-end="url(#arr)"/>
+    <rect x="207" y="110" width="165" height="44" rx="5" fill="#eef2fb" stroke="#4a63a8"/>
+    <text x="289" y="128" text-anchor="middle" font-size="9" font-weight="700" fill="#1f3a6e">Validate &amp; build_features()</text>
+    <text x="289" y="142" text-anchor="middle" font-size="7.8" fill="#334">Exact 74 cols (slice feature_names)</text>
+    <line x1="372" y1="132" x2="407" y2="132" stroke="#1f3a6e" stroke-width="1.5" marker-end="url(#arr)"/>
+    <rect x="409" y="110" width="195" height="44" rx="5" fill="#1f3a6e" stroke="#1f3a6e"/>
+    <text x="506" y="128" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">CareerRecommender.recommend()</text>
+    <text x="506" y="142" text-anchor="middle" font-size="7.8" fill="#dbe6ff">4-Class Softmax + Alignment + SHAP</text>
+    <line x1="604" y1="132" x2="644" y2="132" stroke="#1f3a6e" stroke-width="1.5" marker-end="url(#arr)"/>
+    <rect x="646" y="110" width="256" height="44" rx="5" fill="#f3f6f3" stroke="#5d8060"/>
+    <text x="774" y="128" text-anchor="middle" font-size="9" font-weight="700" fill="#2d4f30">Student Recommendation Report</text>
+    <text x="774" y="142" text-anchor="middle" font-size="7.8" fill="#3b5e3e">Clerical/Managerial/Supervisory/Technical</text>
+  </svg>
+</div>
+
+<h2><span class="n">DEFENSE</span>Technical Q&amp;A &amp; Limitations</h2>
+<ul>
+  <li><b>Why did Logistic Regression (87.88%) beat XGBoost (72.73%)?</b> 101 of 108 rows still use labels computed by the linear Chapter IV rubric (only 7 borderline rows were manually refined to <code>Managerial</code>), and McNemar's test (<code>p = 0.0625</code>) shows the 5-case difference on 33 test students is not statistically significant.</li>
+  <li><b>Do NOT re-run <code>scripts/build_model_dataset.py</code></b> after manual coding, or it will overwrite the 7 manual <code>Managerial</code> labels back to the formula output (where only <code>R016</code> was Managerial).</li>
+  <li><b>Outdated Docs Note:</b> <code>docs/data-flow-and-computation.md</code> still cites the old 10-domain / 68-feature schema, whereas current code runs <b>9 domains</b> and <b>74 features</b> on <code>data/final-model.csv</code>.</li>
+</ul>
+
+</body>
+</html>
