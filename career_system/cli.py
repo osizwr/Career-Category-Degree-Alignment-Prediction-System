@@ -67,6 +67,24 @@ def load_new_entries() -> pd.DataFrame | None:
     return entries[list(feat.RAW_COLUMNS)]
 
 
+def _load_fixed_split() -> pd.DataFrame:
+    """training-data.csv + testing-data.csv, each row tagged with its side."""
+    parts = []
+    for side, split_path in (("train", cfg.TRAIN_SPLIT_PATH), ("test", cfg.TEST_SPLIT_PATH)):
+        part = pd.read_csv(split_path)
+        try:
+            feat.validate_raw_frame(part, require_target=True)
+        except ValueError as exc:
+            raise ValueError(f"{shown_path(split_path)} does not fit the dataset schema: {exc}") from None
+        parts.append(part.assign(**{cfg.SPLIT_COLUMN: side}))
+    df = pd.concat(parts, ignore_index=True)
+    dupes = df.loc[df["student_id"].duplicated(), "student_id"].astype(str).tolist()
+    if dupes:
+        raise ValueError(f"Student id(s) {sorted(dupes)} appear more than once across "
+                         f"{shown_path(cfg.TRAIN_SPLIT_PATH)} and {shown_path(cfg.TEST_SPLIT_PATH)}.")
+    return df
+
+
 def load_dataset(path=None, required: bool = True, for_modelling: bool = True) -> pd.DataFrame:
     """Read and validate the cohort.
 
@@ -97,7 +115,17 @@ def load_dataset(path=None, required: bool = True, for_modelling: bool = True) -
         return df
 
     is_default = path.resolve() == cfg.DATASET_PATH.resolve()
+    fixed = is_default and cfg.TRAIN_SPLIT_PATH.exists() and cfg.TEST_SPLIT_PATH.exists()
+    columns = list(feat.RAW_COLUMNS)
+    if fixed:
+        df, path = _load_fixed_split(), cfg.TRAIN_SPLIT_PATH
+        columns.append(cfg.SPLIT_COLUMN)
+
     entries = load_new_entries() if is_default else None
+    if entries is not None and fixed:
+        # Entries already copied into the split files are used from there.
+        entries = entries[~entries["student_id"].astype(str).isin(df["student_id"].astype(str))]
+        entries = entries.assign(**{cfg.SPLIT_COLUMN: "train"}) if len(entries) else None
     if entries is not None:
         clash = set(entries["student_id"].astype(str)) & set(df["student_id"].astype(str))
         if clash:
@@ -106,10 +134,12 @@ def load_dataset(path=None, required: bool = True, for_modelling: bool = True) -
         note = (str(cfg.NEW_ENTRIES_PATH), len(entries))
         if note not in _ANNOUNCED_DROPS:
             _ANNOUNCED_DROPS.add(note)
-            print(f"\n  Training data: {len(df)} survey students from {shown_path(path)}"
+            source = "the split files" if fixed else shown_path(path)
+            extra = " (added to training; run scripts/split_dataset.py to re-split 70/30)" if fixed else ""
+            print(f"\n  Training data: {len(df)} students from {source}"
                   f" + {len(entries)} saved questionnaire entr"
-                  f"{'y' if len(entries) == 1 else 'ies'} from {shown_path(cfg.NEW_ENTRIES_PATH)}.")
-        df = pd.concat([df[list(feat.RAW_COLUMNS)], entries], ignore_index=True)
+                  f"{'y' if len(entries) == 1 else 'ies'} from {shown_path(cfg.NEW_ENTRIES_PATH)}{extra}.")
+        df = pd.concat([df[columns], entries], ignore_index=True)
 
     kept, dropped = feat.modelling_frame(df)
     key = (str(path), len(df), tuple(sorted(dropped)))

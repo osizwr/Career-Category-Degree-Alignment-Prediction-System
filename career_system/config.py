@@ -78,6 +78,14 @@ DATASET_PATH = DATA_DIR / "final-model.csv"
 NEW_ENTRIES_PATH = DATA_DIR / "new-entered-data.csv"
 NEW_ENTRY_PREFIX = "U"
 
+# The fixed 70/30 split, written by scripts/split_dataset.py. When both files
+# exist, the default dataset IS these two files: every modelling command reads
+# them, and train/tune/ablation use them as the training and test sets instead
+# of splitting at random. Saved entries not yet in either file go to training.
+TRAIN_SPLIT_PATH = DATA_DIR / "training-data.csv"
+TEST_SPLIT_PATH = DATA_DIR / "testing-data.csv"
+SPLIT_COLUMN = "split"
+
 for _d in (DATA_DIR, OUTPUT_DIR, FIGURE_DIR, TABLE_DIR, MODEL_DIR, REPORT_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 

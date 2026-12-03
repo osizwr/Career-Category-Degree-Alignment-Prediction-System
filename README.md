@@ -85,6 +85,19 @@ The first script prints every repair and flag (for example the one grade entered
 `0.175`, read as 1.75). The second derives `work_category` with the Chapter IV rubric and
 writes the per-student worksheet `data/final-model-rubric.csv`.
 
+The 70/30 split is fixed in two files, built from `data/final-model.csv` plus the saved
+entries in `data/new-entered-data.csv`:
+
+```bash
+python scripts/split_dataset.py          # -> data/training-data.csv + data/testing-data.csv
+```
+
+While both files exist, every modelling command reads them instead of `final-model.csv`,
+and `train`, `tune` and `ablation` use them as the training and test sets. Entries saved
+after the last split go to training only; re-run the script (also after any edit to
+`final-model.csv`) to fold them into a fresh 70/30 split. Delete both files to go back
+to a random split on every run.
+
 ### Individual steps
 
 | Command | What it does | Thesis objective |

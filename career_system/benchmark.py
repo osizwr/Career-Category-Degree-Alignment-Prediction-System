@@ -133,6 +133,20 @@ def mcnemar_test(y_true, pred_a, pred_b) -> dict:
 # --------------------------------------------------------------------------- #
 # The benchmark
 # --------------------------------------------------------------------------- #
+def split_train_test(df, X, y, test_size, random_state):
+    """Use the fixed split from the split files when the frame carries one,
+    otherwise a stratified random split. Returns X/y train/test and a label."""
+    if cfg.SPLIT_COLUMN in df.columns:
+        test = (df[cfg.SPLIT_COLUMN] == "test").to_numpy()
+        label = (f"fixed split: {cfg.TRAIN_SPLIT_PATH.name} / {cfg.TEST_SPLIT_PATH.name}")
+        return X[~test], X[test], y[~test], y[test], label
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=test_size, random_state=random_state, stratify=y
+    )
+    label = f"{100 * (1 - test_size):.0f}-{100 * test_size:.0f} stratified random split"
+    return X_train, X_test, y_train, y_test, label
+
+
 def run_benchmark(
     df: pd.DataFrame,
     feature_set: str = "full",
@@ -150,14 +164,11 @@ def run_benchmark(
     encoder = feat.fit_label_encoder(y_raw)
     y = encoder.transform(y_raw)
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=test_size, random_state=random_state, stratify=y
-    )
+    X_train, X_test, y_train, y_test, split_label = split_train_test(df, X, y, test_size, random_state)
 
     if verbose:
         print(f"  Feature set        : {feature_set}  ({len(feature_names)} features)")
-        print(f"  Training / Testing : {len(X_train)} / {len(X_test)}  "
-              f"({100 * (1 - test_size):.0f}-{100 * test_size:.0f} stratified split)")
+        print(f"  Training / Testing : {len(X_train)} / {len(X_test)}  ({split_label})")
         print(f"  SMOTE              : {'enabled (inside CV pipeline)' if use_smote else 'disabled'}")
         print(f"  Cross-validation   : Stratified {cv_folds}-Fold on the training set\n")
 
@@ -237,7 +248,8 @@ def run_benchmark(
         "n_total": int(len(X)),
         "n_train": int(len(X_train)),
         "n_test": int(len(X_test)),
-        "test_size": test_size,
+        "test_size": round(len(X_test) / len(X), 4),
+        "split": split_label,
         "cv_folds": cv_folds,
         "random_state": random_state,
         "feature_set": feature_set,
@@ -276,7 +288,8 @@ def print_results(result: BenchmarkResult) -> None:
     ]
 
     print("\n" + "=" * 78)
-    print("HOLD-OUT TEST RESULTS  (30% never seen during training)")
+    s = result.split_summary
+    print(f"HOLD-OUT TEST RESULTS  ({s['n_test']} students, {s['test_size']:.0%}, never seen during training)")
     print("=" * 78)
     display = result.holdout_metrics[metric_cols].copy()
     for col in metric_cols[:-1]:
@@ -549,9 +562,7 @@ def tune_boosting(
     encoder = feat.fit_label_encoder(y_raw)
     y = encoder.transform(y_raw)
 
-    X_train, _, y_train, _ = train_test_split(
-        X, y, test_size=cfg.TEST_SIZE, random_state=random_state, stratify=y
-    )
+    X_train, _, y_train, _, _ = split_train_test(df, X, y, cfg.TEST_SIZE, random_state)
 
     models = mdl.build_models(len(encoder.classes_), random_state=random_state)
     pipeline = models[mdl.primary_model_name(models)]
