@@ -560,7 +560,7 @@ def open_window(args) -> bool:
 
 
 def cmd_ui(args) -> None:
-    banner("QUESTIONNAIRE WINDOW - WORK CATEGORY, JOB CATEGORY, SHAP, SUGGESTED SECTOR")
+    banner("QUESTIONNAIRE WINDOW - WORK CATEGORY, JOB CATEGORY, SHAP")
     if not open_window(args):
         print("  Use the terminal questionnaire instead: python main.py predict")
         sys.exit(1)
@@ -631,7 +631,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_predict)
 
     p = common(sub.add_parser(
-        "ui", help="open the questionnaire window (work category, job category, SHAP, sector)"))
+        "ui", help="open the questionnaire window (work category, job category, SHAP)"))
     p.add_argument("--top-n", type=int, default=3, help="job roles to show (default: 3)")
     p.set_defaults(func=cmd_ui)
 

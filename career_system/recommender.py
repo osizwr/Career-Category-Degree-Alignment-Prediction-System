@@ -10,7 +10,6 @@ single fourth-year student it produces:
     * the ranked TOP CAREER TRACKS with match scores
     * the SHAP "why was this recommended?" breakdown
     * SKILL GAPS and SUGGESTED ACTIONS
-    *Suggested Sectors 
 
 Nothing here invents information. Every number traces back to a grade, a
 certificate or a self-reported skill, which is the property that makes the
@@ -50,7 +49,6 @@ class StudentReport:
     track_matches: list
     skill_gaps: list
     actions: list
-    employers: list
     explanation: xai.LocalExplanation | None = None
     signal_scores: dict = field(default_factory=dict)
     academic_summary: dict = field(default_factory=dict)
@@ -144,17 +142,6 @@ class StudentReport:
         out += ["", "  SUGGESTED ACTIONS", thin,
                 "    " + "  |  ".join(self.actions)]
 
-        # ------------------------------------------------------ employers ---
-        out += ["", " Suggested Sectors ", thin]
-        current_sector = None
-        for employer in self.employers:
-            if employer["sector"] != current_sector:
-                current_sector = employer["sector"]
-                out.append(f"    [{current_sector}]")
-            out.append(f"      - {employer['name']}  ({employer['locality']})")
-            if employer["note"]:
-                out.append(f"        {employer['note']}")
-
         out += [
             "",
             line,
@@ -237,7 +224,6 @@ class StudentReport:
                 for g in self.skill_gaps
             ],
             "suggested_actions": self.actions,
-            "palawan_destinations": self.employers,
             "signal_scores": {k: round(v, 2) for k, v in self.signal_scores.items()},
             "academic_summary": self.academic_summary,
         }
@@ -343,7 +329,6 @@ class CareerRecommender:
 
         gaps = align.analyse_skill_gaps(signal_row, top.track)
         actions = align.suggested_actions(top.track, gaps)
-        employers = align.employers_for_track(top.track)
 
         explanation = None
         if explain and xai.SHAP_AVAILABLE:
@@ -364,7 +349,6 @@ class CareerRecommender:
             track_matches=matches,
             skill_gaps=gaps,
             actions=actions,
-            employers=employers,
             explanation=explanation,
             signal_scores={
                 cfg.SIGNAL_BY_KEY[k].label: float(signal_row[f"sig_{k}"]) for k in cfg.SIGNAL_KEYS
@@ -409,7 +393,6 @@ class CareerRecommender:
             for rank, match in enumerate(report.track_matches, start=1):
                 row[f"career_{rank}"] = match.name
                 row[f"career_{rank}_match_pct"] = match.match_percent
-            row["primary_sectors"] = align.sector_summary(report.track_matches[0].track)
             rows.append(row)
 
         return pd.DataFrame(rows)

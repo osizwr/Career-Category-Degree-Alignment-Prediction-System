@@ -62,7 +62,6 @@ python main.py ui
 2. **Job category:** the illustrative job roles that best fit the profile.
 3. **SHAP:** a bar chart of the answers that pushed the prediction toward (green) or away
    from (red) that category, plus the same explanation in sentences.
-4. **Suggested sector:** the Palawan sectors and employers for the top job role.
 
 "Save my answers for research use" asks for consent and saves the current respondent once
 (see below). "New respondent" clears the form for the next person.
@@ -105,7 +104,7 @@ to a random split on every run.
 | `python main.py profile` | Descriptive statistics of the cohort | SOP 1 / Obj. 1 |
 | `python main.py train` | XGBoost vs Logistic Regression vs ZeroR | SOP 2 / Obj. 2 |
 | `python main.py recommend` | One student's full recommendation report | SOP 3 / Obj. 3 |
-| `python main.py ui` | **The questionnaire window: work category, job category, SHAP, sector** | Obj. 3 / 5 demo |
+| `python main.py ui` | **The questionnaire window: work category, job category, SHAP** | Obj. 3 / 5 demo |
 | `python main.py predict` | The same questionnaire in the terminal, with the full text report | Obj. 3 / 5 demo |
 | `python main.py explain` | SHAP global feature importance | SOP 4 / Obj. 4 |
 | `python main.py batch` | Cohort-wide recommendation export | Obj. 5 input |

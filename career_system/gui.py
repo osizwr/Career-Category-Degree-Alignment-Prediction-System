@@ -14,7 +14,6 @@ things and nothing else:
     2. JOB CATEGORY      the illustrative job roles that fit the profile
     3. SHAP              which answers pushed the prediction, as a chart and
                          in sentences
-    4. SUGGESTED SECTOR  the Palawan sectors and employers for the top role
 
 The answers are turned into the exact record the terminal questionnaire
 (career_system/interactive.py) produces, and validated, labelled and saved by
@@ -561,8 +560,8 @@ class CareerApp(tk.Tk):
         self._clear_results()
         wrapping_label(self.results.body, style="Muted.TLabel", text=(
             "Answer the questionnaire on the left, then press \"Get my recommendation\".\n\n"
-            "You will see your work category, the job categories that fit your profile, "
-            "the SHAP explanation of why, and the suggested sectors.")).pack(anchor="w", fill="x")
+            "You will see your work category, the job categories that fit your profile "
+            "and the SHAP explanation of why.")).pack(anchor="w", fill="x")
         self._sync_save_button()
 
     def _section(self, number: int, title: str):
@@ -612,23 +611,6 @@ class CareerApp(tk.Tk):
             self._draw_shap_chart(body, explanation)
             paragraphs = explanation.narrative(style="human")
             wrapping_label(body, text="\n\n".join(paragraphs)).pack(anchor="w", fill="x", pady=(6, 0))
-
-        # 4. SUGGESTED SECTOR ---------------------------------------------
-        self._section(4, "SUGGESTED SECTOR")
-        top = report.track_matches[0]
-        wrapping_label(body, style="Muted.TLabel",
-                       text=f"Where a {top.name} can intern or work in Palawan.").pack(
-            anchor="w", fill="x")
-        current = None
-        for employer in report.employers:
-            if employer["sector"] != current:
-                current = employer["sector"]
-                ttk.Label(body, text=current, style="Role.TLabel").pack(anchor="w", pady=(8, 0))
-            ttk.Label(body, text=f"- {employer['name']}  ({employer['locality']})").pack(
-                anchor="w", padx=(10, 0))
-            if employer["note"]:
-                wrapping_label(body, style="Muted.TLabel", text=employer["note"]).pack(
-                    anchor="w", fill="x", padx=(22, 0))
 
         ttk.Separator(body).pack(fill="x", pady=(14, 6))
         wrapping_label(body, style="Muted.TLabel", text=(
