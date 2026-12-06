@@ -242,6 +242,33 @@ prediction. Change one grade and every clause changes with it.
 The signed table is still there for the appendix: `shap_explanation` in the JSON report,
 `outputs/tables/shap_feature_importance.csv`, and the per-student bar chart.
 
+### SHAP first, then a local LLM writes the paragraphs
+
+The default explanation style (`--explanation-style llm` on `recommend`, `predict`, `ui`
+and plain `python main.py`) keeps the order
+**XGBoost → SHAP → LLM**. The LLM never sees the raw answers and never changes the
+prediction. It gets a short list of facts read off the SHAP values (category,
+confidence, the top drivers and their share of the evidence) and only rewrites them
+as paragraphs. That makes it a narrator of the SHAP explanation, not a replacement
+for it.
+
+It runs on [Ollama](https://ollama.com) on your own computer, so no student data
+leaves the machine:
+
+```bash
+brew install ollama          # or the installer from ollama.com
+ollama serve                 # leave running in another terminal
+ollama pull llama3.2         # once, about 2 GB
+python main.py               # or: python main.py recommend
+```
+
+Use `--explanation-style human` for the template text without the LLM.
+
+Every number in the LLM's text must appear in the SHAP facts; if one does not, the
+model gets one retry, then the standard narrative is used instead and the report
+says so. The facts sent and the text returned are both saved under
+`shap_narrative_llm` in the JSON report. Set `OLLAMA_MODEL` to try another model.
+
 ---
 
 ## How it maps to your chapters
@@ -396,11 +423,12 @@ psu-career-alignment/
 │   ├── models.py               ZeroR, LogReg, XGBoost + leak-free pipelines
 │   ├── benchmark.py            split, CV, metrics, McNemar, figures
 │   ├── explain.py              SHAP global + per-student, and the sentences for both
+│   ├── narrate_llm.py          local LLM rewrites the SHAP facts as paragraphs
 │   ├── alignment.py            degree alignment %, career match, employers
 │   ├── profiling.py            descriptive statistics (SOP 1)
 │   ├── recommender.py          the full per-student report
 │   ├── interactive.py          the questionnaire in the terminal (+ saving answers)
-│   ├── gui.py                  the questionnaire window (Tkinter): four results only
+│   ├── gui.py                  the questionnaire window (Tkinter): three results only
 │   └── cli.py                  command line interface
 ├── data/
 └── outputs/

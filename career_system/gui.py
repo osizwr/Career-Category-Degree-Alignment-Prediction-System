@@ -297,10 +297,11 @@ class ActivityRow:
 # The window
 # --------------------------------------------------------------------------- #
 class CareerApp(tk.Tk):
-    def __init__(self, recommender, top_n: int = 3):
+    def __init__(self, recommender, top_n: int = 3, explanation_style: str = "llm"):
         super().__init__()
         self.recommender = recommender
         self.top_n = top_n
+        self.explanation_style = explanation_style
         self.last_record: dict | None = None
         self.last_report = None
         self.saved_as: str | None = None
@@ -609,8 +610,11 @@ class CareerApp(tk.Tk):
                 f"{explanation.predicted_category.upper()}, red pushed it away; longer bars "
                 f"mattered more.")).pack(anchor="w", fill="x")
             self._draw_shap_chart(body, explanation)
-            paragraphs = explanation.narrative(style="human")
+            paragraphs = explanation.narrative(style=self.explanation_style)
             wrapping_label(body, text="\n\n".join(paragraphs)).pack(anchor="w", fill="x", pady=(6, 0))
+            if explanation.llm_record is not None:
+                wrapping_label(body, style="Muted.TLabel", text=explanation.llm_record["note"]).pack(
+                    anchor="w", fill="x", pady=(4, 0))
 
         ttk.Separator(body).pack(fill="x", pady=(14, 6))
         wrapping_label(body, style="Muted.TLabel", text=(
@@ -739,6 +743,10 @@ class CareerApp(tk.Tk):
         self.update_idletasks()
         try:
             report = self.recommender.recommend(frame.iloc[0], top_n=self.top_n)
+            if report.explanation is not None:
+                # Write the narrative now, under the busy cursor: with 'llm'
+                # this waits for the local model.
+                report.explanation.narrative(style=self.explanation_style)
         except Exception as exc:  # shown to the user rather than lost in a console
             messagebox.showerror("Could not score this profile", str(exc), parent=self)
             return

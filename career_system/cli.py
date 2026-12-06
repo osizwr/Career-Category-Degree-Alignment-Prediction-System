@@ -277,7 +277,7 @@ def cmd_recommend(args) -> None:
 
     for _, student in selection.iterrows():
         report = recommender.recommend(student, top_n=args.top_n)
-        style = getattr(args, "explanation_style", "human")
+        style = getattr(args, "explanation_style", "llm")
         print("\n" + report.render(explanation_style=style))
 
         written = rec.save_report(report, explanation_style=style)
@@ -340,7 +340,7 @@ def cmd_predict(args, recommender=None) -> None:
 
     step("Scoring your profile")
     report = recommender.recommend(frame.iloc[0], top_n=args.top_n)
-    style = getattr(args, "explanation_style", "human")
+    style = getattr(args, "explanation_style", "llm")
     print("\n" + report.render(explanation_style=style))
 
     print("\n  CHAPTER IV LABELLING RUBRIC, FOR COMPARISON")
@@ -550,7 +550,8 @@ def open_window(args) -> bool:
     # mainloop and crashes Python ("Python quit unexpectedly", SIGTRAP in
     # Tk_MacOSXGetTkWindow).
     try:
-        app = gui.CareerApp(recommender, top_n=getattr(args, "top_n", 3))
+        app = gui.CareerApp(recommender, top_n=getattr(args, "top_n", 3),
+                            explanation_style=getattr(args, "explanation_style", "llm"))
     except tkinter.TclError as exc:
         print(f"\n  [!] The window cannot open here ({exc}).")
         return False
@@ -569,6 +570,11 @@ def cmd_ui(args) -> None:
 # --------------------------------------------------------------------------- #
 # Argument parsing
 # --------------------------------------------------------------------------- #
+STYLE_HELP = ("explanation narrative: 'llm' (default: the SHAP facts rewritten by a local Ollama "
+              "model, see narrate_llm.py; falls back to 'human' if Ollama is not running), "
+              "'human' (advisor-friendly template) or 'technical' (log-odds)")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python main.py",
@@ -614,8 +620,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--student-id", help="e.g. R001; omit to pick at random")
     p.add_argument("--count", type=int, default=1, help="how many random students (default: 1)")
     p.add_argument("--top-n", type=int, default=3, help="career tracks to show (default: 3)")
-    p.add_argument("--explanation-style", choices=["human", "technical"], default="human",
-                   help="style of explanation narrative: 'human' (advisor-friendly, default) or 'technical' (log-odds)")
+    p.add_argument("--explanation-style", choices=["human", "technical", "llm"], default="llm",
+                   help=STYLE_HELP)
     p.set_defaults(func=cmd_recommend)
 
     p = common(sub.add_parser(
@@ -626,13 +632,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--save-answers", help="write the answers to a JSON file")
     p.add_argument("--save-report", action="store_true",
                    help="also write the report to outputs/reports/")
-    p.add_argument("--explanation-style", choices=["human", "technical"], default="human",
-                   help="style of explanation narrative: 'human' (advisor-friendly, default) or 'technical' (log-odds)")
+    p.add_argument("--explanation-style", choices=["human", "technical", "llm"], default="llm",
+                   help=STYLE_HELP)
     p.set_defaults(func=cmd_predict)
 
     p = common(sub.add_parser(
         "ui", help="open the questionnaire window (work category, job category, SHAP)"))
     p.add_argument("--top-n", type=int, default=3, help="job roles to show (default: 3)")
+    p.add_argument("--explanation-style", choices=["human", "technical", "llm"], default="llm",
+                   help=STYLE_HELP)
     p.set_defaults(func=cmd_ui)
 
     p = common(sub.add_parser("batch", help="recommendation export for the whole cohort"))

@@ -127,6 +127,9 @@ class StudentReport:
             out.append("")
             out.append(xai.format_sentences(self.explanation.narrative(style=explanation_style),
                                             width=width - 2, indent=4))
+            if explanation_style == "llm":
+                out += ["", xai.format_sentences([f"({self.explanation.llm_record['note']})"],
+                                                 width=width - 2, indent=4)]
         else:
             out.append("    (SHAP unavailable - install the `shap` package for this section.)")
 
@@ -212,6 +215,11 @@ class StudentReport:
             ),
             "shap_narrative_technical": (
                 self.explanation.narrative(style="technical") if self.explanation is not None else []
+            ),
+            # Present only when the report was rendered with --explanation-style llm.
+            "shap_narrative_llm": (
+                self.explanation.llm_record
+                if self.explanation is not None and self.explanation.llm_record else None
             ),
             "shap_additivity": (
                 {"base_value": round(self.explanation.base_value, 4),

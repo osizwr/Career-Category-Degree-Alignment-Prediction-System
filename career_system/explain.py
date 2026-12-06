@@ -298,6 +298,9 @@ class LocalExplanation:
     probabilities: tuple = ()
     feature_order: tuple = ()
     class_values: np.ndarray | None = None
+    # Filled by narrate_llm.narrate(): facts sent, text returned, and whether
+    # the LLM was used or the template stood in.
+    llm_record: dict | None = None
 
     def top_positive(self, n: int = 5) -> pd.DataFrame:
         positive = self.contributions[self.contributions["shap_value"] > 0]
@@ -628,8 +631,13 @@ def narrate_student(explanation: LocalExplanation, top_n: int = 5,
         Number of opposing features to cite.
     style : str
         'human' (default) for an intuitive, counselor-style narrative;
-        'technical' for the log-odds Lundberg & Lee (2017) additivity breakdown.
+        'technical' for the log-odds Lundberg & Lee (2017) additivity breakdown;
+        'llm' for the same SHAP facts rewritten by a local LLM (narrate_llm.py),
+        falling back to 'human' when that is unavailable.
     """
+    if style == "llm":
+        from .narrate_llm import narrate
+        return narrate(explanation, top_n=top_n, negative_n=negative_n)
     if style == "technical":
         return _narrate_student_technical(explanation, top_n=top_n, negative_n=negative_n)
     return _narrate_student_human(explanation, top_n=top_n, negative_n=negative_n)
