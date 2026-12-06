@@ -6,6 +6,7 @@ Command line interface.
     python main.py explain            SHAP global feature importance (SOP 4)
     python main.py recommend          one student's full report (SOP 3)
     python main.py ui                 the questionnaire window (opens after run-all)
+    python main.py setup-llm          download the local LLM for explanations (once)
     python main.py predict            the same questionnaire in the terminal
     python main.py batch              cohort-wide recommendation export
     python main.py ablation           does the feature engineering actually help?
@@ -560,6 +561,14 @@ def open_window(args) -> bool:
     return True
 
 
+def cmd_setup_llm(args) -> None:
+    from . import narrate_llm
+
+    banner("SETUP - LOCAL LLM FOR THE SHAP EXPLANATION")
+    if not narrate_llm.setup():
+        sys.exit(1)
+
+
 def cmd_ui(args) -> None:
     banner("QUESTIONNAIRE WINDOW - WORK CATEGORY, JOB CATEGORY, SHAP")
     if not open_window(args):
@@ -642,6 +651,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--explanation-style", choices=["human", "technical", "llm"], default="llm",
                    help=STYLE_HELP)
     p.set_defaults(func=cmd_ui)
+
+    p = sub.add_parser("setup-llm", help="install the local LLM model and check it works (run once)")
+    p.set_defaults(func=cmd_setup_llm)
 
     p = common(sub.add_parser("batch", help="recommendation export for the whole cohort"))
     p.add_argument("--top-n", type=int, default=3)

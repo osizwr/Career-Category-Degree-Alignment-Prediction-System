@@ -32,8 +32,24 @@ python3.12 -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
+# Once: the local LLM that writes the explanations (needs Ollama, see below)
+python main.py setup-llm
+
 python main.py                       # runs the entire pipeline
 ```
+
+**Installing Ollama** (once, before `setup-llm`). Ollama runs the llama3.2 model on your
+own computer, free and offline, so no student data is sent anywhere.
+
+- **Windows / macOS:** download and run the installer from https://ollama.com/download.
+  It starts automatically in the background (llama icon in the taskbar / menu bar).
+- **macOS with Homebrew:** `brew install ollama`
+- **Linux:** `curl -fsSL https://ollama.com/install.sh | sh`
+
+Then `python main.py setup-llm` starts Ollama if needed, downloads the model (about 2 GB,
+once) and checks it replies. It needs about 4 GB of free memory. If you skip this, or
+Ollama is not running later, the system still works and uses the standard template
+explanation, with a note saying so.
 
 That single command profiles the final cohort, benchmarks all three classifiers, computes
 SHAP explanations, prints a full student report, exports the whole cohort, and then **opens

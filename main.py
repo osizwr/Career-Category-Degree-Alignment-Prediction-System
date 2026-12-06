@@ -15,6 +15,7 @@ Quick start
                                       dataset (data/final-model.csv), then
                                       open the questionnaire window
     python main.py ui                 the questionnaire window (opens after run-all)
+    python main.py setup-llm          download the local LLM for explanations (once)
     python main.py predict            the same questionnaire in the terminal
     python main.py --help             list every command
 

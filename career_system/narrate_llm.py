@@ -215,3 +215,93 @@ def narrate(explanation, top_n: int = 5, negative_n: int = 3) -> list[str]:
         "paragraphs": paragraphs,
     }
     return paragraphs
+
+
+# --------------------------------------------------------------------------- #
+# One-time setup: python main.py setup-llm
+# --------------------------------------------------------------------------- #
+_INSTALL_HELP = {
+    "darwin": "Download the macOS app from https://ollama.com/download (or: brew install ollama)",
+    "win32": "Download and run the Windows installer from https://ollama.com/download",
+    "linux": "Run: curl -fsSL https://ollama.com/install.sh | sh",
+}
+
+
+def _server_up() -> bool:
+    try:
+        with urllib.request.urlopen(f"{HOST}/api/version", timeout=3):
+            return True
+    except (urllib.error.URLError, TimeoutError, ConnectionError):
+        return False
+
+
+def _start_server() -> bool:
+    """Start `ollama serve` in the background, if Ollama is installed."""
+    import shutil
+    import subprocess
+    import sys
+    import time
+
+    binary = shutil.which("ollama")
+    if binary is None:
+        return False
+    flags = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS} \
+        if sys.platform == "win32" else {"start_new_session": True}
+    subprocess.Popen([binary, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
+    for _ in range(20):
+        time.sleep(1)
+        if _server_up():
+            return True
+    return False
+
+
+def _pull_model() -> None:
+    """Download MODEL through Ollama's API, printing progress."""
+    request = urllib.request.Request(
+        f"{HOST}/api/pull", data=json.dumps({"model": MODEL}).encode(),
+        headers={"Content-Type": "application/json"})
+    last = None
+    with urllib.request.urlopen(request, timeout=3600) as response:
+        for line in response:
+            event = json.loads(line)
+            if "error" in event:
+                raise RuntimeError(event["error"])
+            status = event.get("status", "")
+            if event.get("total"):
+                status += f" {100 * event.get('completed', 0) // event['total']}%"
+            if status != last:
+                print(f"\r    {status:<60}", end="", flush=True)
+                last = status
+    print()
+
+
+def setup() -> bool:
+    """Make the LLM narration ready to use. Returns True when it is."""
+    import sys
+
+    print(f"  1. Ollama server at {HOST}")
+    if _server_up():
+        print("     running")
+    elif _start_server():
+        print("     was not running; started it in the background")
+    else:
+        print("     NOT FOUND. Install Ollama first, then run this command again:")
+        print("       " + _INSTALL_HELP.get(sys.platform, "See https://ollama.com/download"))
+        return False
+
+    print(f"  2. Model {MODEL} (about 2 GB the first time)")
+    try:
+        _pull_model()
+    except (urllib.error.URLError, RuntimeError) as exc:
+        print(f"     download failed: {exc}")
+        return False
+
+    print("  3. Test")
+    try:
+        reply = _chat([{"role": "user", "content": "Reply with the single word: ready"}])
+    except (urllib.error.URLError, TimeoutError, ConnectionError, KeyError, ValueError) as exc:
+        print(f"     failed: {exc}")
+        return False
+    print(f"     the model replied: {reply.strip()[:40]}")
+    print("\n  Ready. Explanations are now written by the local LLM, e.g.: python main.py recommend")
+    return True
