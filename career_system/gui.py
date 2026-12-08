@@ -561,7 +561,8 @@ class CareerApp(tk.Tk):
         self._clear_results()
         wrapping_label(self.results.body, style="Muted.TLabel", text=(
             "Answer the questionnaire on the left, then press \"Get my recommendation\".\n\n"
-            "You will see your work category, the job categories that fit your profile "
+            "You will see your work category, your degree alignment, the job categories "
+            "that fit your profile "
             "and the SHAP explanation of why.")).pack(anchor="w", fill="x")
         self._sync_save_button()
 
@@ -585,8 +586,19 @@ class CareerApp(tk.Tk):
         wrapping_label(body, style="Muted.TLabel", text="All categories: " + "   ".join(
             f"{c} {p:.1%}" for c, p in ranked)).pack(anchor="w", fill="x", pady=(2, 0))
 
-        # 2. JOB CATEGORY -------------------------------------------------
-        self._section(2, "JOB CATEGORY")
+        # 2. DEGREE ALIGNMENT ---------------------------------------------
+        self._section(2, "DEGREE ALIGNMENT")
+        alignment = report.degree_alignment
+        ttk.Label(body, style="Role.TLabel", text=(
+            f"{alignment.enrolled_program}  {alignment.own_program_percent:.1f}%")).pack(
+            anchor="w", pady=(4, 0))
+        ttk.Label(body, style="Muted.TLabel", text=(
+            f"BSCS {alignment.bscs_percent:.1f}%   BSIT {alignment.bsit_percent:.1f}%   "
+            f"Closer to: {alignment.stronger_program}")).pack(anchor="w")
+        wrapping_label(body, text=alignment.verdict()).pack(anchor="w", fill="x", pady=(2, 0))
+
+        # 3. JOB CATEGORY -------------------------------------------------
+        self._section(3, "JOB CATEGORY")
         wrapping_label(body, style="Muted.TLabel",
                        text="Illustrative job roles that best fit your profile.").pack(
             anchor="w", fill="x")
@@ -597,8 +609,8 @@ class CareerApp(tk.Tk):
             ttk.Label(body, style="Muted.TLabel",
                       text=f"Work category: {match.work_category}").pack(anchor="w")
 
-        # 3. SHAP ---------------------------------------------------------
-        self._section(3, "SHAP - WHY THIS RESULT")
+        # 4. SHAP ---------------------------------------------------------
+        self._section(4, "SHAP - WHY THIS RESULT")
         explanation = report.explanation
         if explanation is None:
             wrapping_label(body, text=(
